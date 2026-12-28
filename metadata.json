@@ -1,0 +1,8 @@
+{
+  "name": "Remix CALENDER",
+  "description": "Daily Catholic spiritual companion inspired by the Brothers of Charity in Rome — liturgical calendar, Scripture readings, daily reflections, interactive Rosary, Novenas, and complete 73-book Catholic Bible.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

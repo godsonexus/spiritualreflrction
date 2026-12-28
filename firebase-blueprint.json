@@ -1,0 +1,483 @@
+{
+  "entities": {
+    "AdminAccount": {
+      "title": "AdminAccount",
+      "description": "Authorized administrator role record for CALENDER RBAC",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "maxLength": 254 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "role": { "type": "string", "enum": ["super_admin", "editor"] },
+        "addedBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "displayName", "role", "addedBy", "createdAt", "updatedAt"]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user account and persistent spiritual preferences",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "maxLength": 254 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "photoURL": { "type": "string", "maxLength": 512 },
+        "theme": { "type": "string", "enum": ["dark", "light"] },
+        "accentColor": { "type": "string", "enum": ["champagne", "silver", "crimson", "emerald", "violet", "azure", "rose", "custom"] },
+        "language": { "type": "string", "enum": ["en", "fr", "it", "zh", "sw", "nl", "de", "es", "la"] },
+        "fontSize": { "type": "string", "enum": ["small", "medium", "large"] },
+        "clock24h": { "type": "boolean" },
+        "showSeconds": { "type": "boolean" },
+        "soundEnabled": { "type": "boolean" },
+        "notificationsEnabled": { "type": "boolean" },
+        "morningReminder": { "type": "string", "maxLength": 10 },
+        "eveningReminder": { "type": "string", "maxLength": 10 },
+        "rosaryReminder": { "type": "string", "maxLength": 10 },
+        "novenaReminder": { "type": "string", "maxLength": 10 },
+        "dateStyle": { "type": "string", "enum": ["editorial", "horology", "roman", "framed", "minimal"] },
+        "clockStyle": { "type": "string", "enum": ["cathedral", "ivory", "obsidian", "gold"] },
+        "appFont": { "type": "string", "enum": ["jakarta", "cormorant", "eb_garamond", "cardo", "cinzel"] },
+        "articleFont": { "type": "string", "enum": ["eb_garamond", "cormorant", "cardo", "cinzel", "jakarta"] },
+        "articleLanguage": { "type": "string", "enum": ["en", "fr", "it", "zh", "sw", "nl", "de", "es", "la"] },
+        "soundMode": { "type": "string", "enum": ["all", "chimes", "voice", "silent"] },
+        "bibleVersion": { "type": "string", "enum": ["drb", "rsvce", "nabre", "jb", "vulgate"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "displayName", "theme", "accentColor", "language", "fontSize", "createdAt", "updatedAt"]
+    },
+    "BrandingConfig": {
+      "title": "BrandingConfig",
+      "description": "Editable central cross/logo and global visual theme configuration",
+      "type": "object",
+      "properties": {
+        "brandName": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "logoDataUrl": { "type": "string", "maxLength": 250000 },
+        "logoScale": { "type": "number" },
+        "logoOffsetX": { "type": "number" },
+        "logoOffsetY": { "type": "number" },
+        "logoShape": { "type": "string", "enum": ["circle", "rounded", "free"] },
+        "accentColor": { "type": "string", "enum": ["champagne", "silver", "crimson", "emerald", "violet", "azure", "rose", "custom"] },
+        "dailyQuote": { "type": "string", "maxLength": 400 },
+        "headerBgDataUrl": { "type": "string", "maxLength": 250000 },
+        "headerBgOffsetY": { "type": "number" },
+        "updatedBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["brandName", "logoScale", "logoOffsetX", "logoOffsetY", "logoShape", "accentColor", "updatedBy", "updatedAt"]
+    },
+    "DailyContent": {
+      "title": "DailyContent",
+      "description": "Scheduled daily Catholic readings, saint of the day, and spiritual reflection keyed by YYYY-MM-DD",
+      "type": "object",
+      "properties": {
+        "dateKey": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$", "maxLength": 10 },
+        "celebrationTitle": { "type": "string", "maxLength": 200 },
+        "liturgicalRank": { "type": "string", "maxLength": 80 },
+        "liturgicalColor": { "type": "string", "enum": ["green", "white", "purple", "red", "rose"] },
+        "saintName": { "type": "string", "maxLength": 160 },
+        "saintBio": { "type": "string", "maxLength": 4000 },
+        "firstReadingRef": { "type": "string", "maxLength": 120 },
+        "firstReadingText": { "type": "string", "maxLength": 8000 },
+        "psalmRef": { "type": "string", "maxLength": 120 },
+        "psalmResponse": { "type": "string", "maxLength": 400 },
+        "psalmText": { "type": "string", "maxLength": 6000 },
+        "secondReadingRef": { "type": "string", "maxLength": 120 },
+        "secondReadingText": { "type": "string", "maxLength": 8000 },
+        "gospelRef": { "type": "string", "maxLength": 120 },
+        "gospelText": { "type": "string", "maxLength": 10000 },
+        "reflectionTitle": { "type": "string", "maxLength": 200 },
+        "reflectionBody": { "type": "string", "maxLength": 10000 },
+        "practicalLesson": { "type": "string", "maxLength": 3000 },
+        "shortPrayer": { "type": "string", "maxLength": 3000 },
+        "closingMessage": { "type": "string", "maxLength": 1000 },
+        "published": { "type": "boolean" },
+        "updatedBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["dateKey", "celebrationTitle", "reflectionTitle", "reflectionBody", "published", "updatedBy", "updatedAt"]
+    },
+    "NovenaDefinition": {
+      "title": "NovenaDefinition",
+      "description": "Catholic Novena with 9 days of prayers, Scripture, and meditations",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "patron": { "type": "string", "maxLength": 120 },
+        "category": { "type": "string", "maxLength": 80 },
+        "introduction": { "type": "string", "maxLength": 4000 },
+        "openingPrayer": { "type": "string", "maxLength": 4000 },
+        "closingPrayer": { "type": "string", "maxLength": 4000 },
+        "daysCount": { "type": "number" },
+        "days": { "type": "array" },
+        "published": { "type": "boolean" },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "title", "introduction", "openingPrayer", "closingPrayer", "daysCount", "days", "published", "createdBy", "createdAt", "updatedAt"]
+    },
+    "OfficialEvent": {
+      "title": "OfficialEvent",
+      "description": "Administrator-managed special feast or community spiritual event",
+      "type": "object",
+      "properties": {
+        "dateKey": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$", "maxLength": 10 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "description": { "type": "string", "maxLength": 2000 },
+        "category": { "type": "string", "enum": ["solemnity", "feast", "memorial", "charity_rome", "parish"] },
+        "liturgicalColor": { "type": "string", "enum": ["green", "white", "purple", "red", "rose"] },
+        "published": { "type": "boolean" },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["dateKey", "title", "category", "liturgicalColor", "published", "createdBy", "createdAt", "updatedAt"]
+    },
+    "PrayerItem": {
+      "title": "PrayerItem",
+      "description": "Curated Catholic prayer or Rosary meditation managed by administrators",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "category": { "type": "string", "maxLength": 80 },
+        "text": { "type": "string", "minLength": 1, "maxLength": 8000 },
+        "published": { "type": "boolean" },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "category", "text", "published", "createdBy", "createdAt", "updatedAt"]
+    },
+    "PersonalEvent": {
+      "title": "PersonalEvent",
+      "description": "User's saved personal spiritual event on a calendar date",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "dateKey": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$", "maxLength": 10 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "notes": { "type": "string", "maxLength": 2000 },
+        "reminderTime": { "type": "string", "maxLength": 10 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "dateKey", "title", "createdAt", "updatedAt"]
+    },
+    "RosaryProgress": {
+      "title": "RosaryProgress",
+      "description": "Saved Holy Rosary session state and completion count",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "mysterySet": { "type": "string", "enum": ["joyful", "sorrowful", "glorious", "luminous"] },
+        "currentStepIndex": { "type": "number" },
+        "completedCount": { "type": "number" },
+        "paused": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "mysterySet", "currentStepIndex", "completedCount", "paused", "updatedAt"]
+    },
+    "NovenaProgress": {
+      "title": "NovenaProgress",
+      "description": "User's active Novena day progress and personal intentions",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "novenaId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "novenaTitle": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "currentDay": { "type": "number" },
+        "completedDays": { "type": "array" },
+        "intention": { "type": "string", "maxLength": 1500 },
+        "reminderTime": { "type": "string", "maxLength": 10 },
+        "startedAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "novenaId", "novenaTitle", "currentDay", "completedDays", "startedAt", "updatedAt"]
+    },
+    "BibleNote": {
+      "title": "BibleNote",
+      "description": "User's Bible bookmarks, favorites, and reading history",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "kind": { "type": "string", "enum": ["bookmark", "favorite", "history"] },
+        "book": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "chapter": { "type": "number" },
+        "verse": { "type": "number" },
+        "reference": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "excerpt": { "type": "string", "maxLength": 1000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "kind", "book", "chapter", "reference", "createdAt", "updatedAt"]
+    },
+    "PrayerIntention": {
+      "title": "PrayerIntention",
+      "description": "Personal prayer intention journal entry",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "details": { "type": "string", "maxLength": 2000 },
+        "answered": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "title", "answered", "createdAt", "updatedAt"]
+    },
+    "Article": {
+      "title": "Article",
+      "description": "Administrator-published spiritual article with public reader engagement counters",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 180 },
+        "subtitle": { "type": "string", "maxLength": 240 },
+        "category": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "authorName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "summary": { "type": "string", "maxLength": 600 },
+        "content": { "type": "string", "minLength": 1, "maxLength": 450000 },
+        "likesCount": { "type": "number" },
+        "commentsCount": { "type": "number" },
+        "sharesCount": { "type": "number" },
+        "published": { "type": "boolean" },
+        "scheduledDate": { "type": "string", "maxLength": 10, "pattern": "^([0-9]{4}-[0-9]{2}-[0-9]{2})?$" },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id", "title", "category", "authorName", "summary", "content",
+        "likesCount", "commentsCount", "sharesCount", "published",
+        "createdBy", "createdAt", "updatedAt"
+      ]
+    },
+    "ArticleLike": {
+      "title": "ArticleLike",
+      "description": "Per-user like record for an article (zero PII)",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "articleId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "articleId", "createdAt"]
+    },
+    "ArticleComment": {
+      "title": "ArticleComment",
+      "description": "Reader comment on an administrator-published article",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "articleId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "text": { "type": "string", "minLength": 1, "maxLength": 1500 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "articleId", "authorName", "text", "createdAt", "updatedAt"]
+    },
+    "TriestItem": {
+      "title": "TriestItem",
+      "description": "Administrator-curated writings, biography chapters, and prayers of Venerable Fr. Peter Joseph Triest",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "kind": { "type": "string", "enum": ["writing", "biography", "prayer"] },
+        "title": { "type": "string", "minLength": 1, "maxLength": 180 },
+        "subtitle": { "type": "string", "maxLength": 240 },
+        "periodOrSource": { "type": "string", "maxLength": 160 },
+        "content": { "type": "string", "minLength": 1, "maxLength": 30000 },
+        "published": { "type": "boolean" },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "kind", "title", "content", "published", "createdBy", "createdAt", "updatedAt"]
+    },
+    "GalleryItem": {
+      "title": "GalleryItem",
+      "description": "Administrator-curated sacred photography and artwork for the Spiritual Calendar Gallery",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "caption": { "type": "string", "maxLength": 500 },
+        "category": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "imageUrl": { "type": "string", "minLength": 1, "maxLength": 900000 },
+        "published": { "type": "boolean" },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "title", "category", "imageUrl", "published", "createdBy", "createdAt", "updatedAt"]
+    },
+    "MagazineIssue": {
+      "title": "MagazineIssue",
+      "description": "Administrator-authored Deus Caritas Est editorial spiritual magazine issue",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "issueNumber": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 180 },
+        "subtitle": { "type": "string", "maxLength": 240 },
+        "themeQuote": { "type": "string", "maxLength": 400 },
+        "editorialNote": { "type": "string", "maxLength": 4000 },
+        "leadTitle": { "type": "string", "minLength": 1, "maxLength": 180 },
+        "leadAuthor": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "leadContent": { "type": "string", "minLength": 1, "maxLength": 30000 },
+        "coverImageUrl": { "type": "string", "maxLength": 900000 },
+        "published": { "type": "boolean" },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "issueNumber", "title", "leadTitle", "leadAuthor", "leadContent", "published", "createdBy", "createdAt", "updatedAt"]
+    },
+    "MediaItem": {
+      "title": "MediaItem",
+      "description": "Administrator-published video, reel, photo, or audio with public viewer engagement counters",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "kind": { "type": "string", "enum": ["video", "reel", "photo", "audio"] },
+        "title": { "type": "string", "minLength": 1, "maxLength": 180 },
+        "description": { "type": "string", "maxLength": 3000 },
+        "category": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "creatorName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "mediaUrl": { "type": "string", "minLength": 1, "maxLength": 450000 },
+        "thumbnailUrl": { "type": "string", "maxLength": 450000 },
+        "duration": { "type": "string", "maxLength": 20 },
+        "likesCount": { "type": "number" },
+        "commentsCount": { "type": "number" },
+        "sharesCount": { "type": "number" },
+        "published": { "type": "boolean" },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id", "kind", "title", "description", "category", "creatorName",
+        "mediaUrl", "thumbnailUrl", "duration", "likesCount", "commentsCount",
+        "sharesCount", "published", "createdBy", "createdAt", "updatedAt"
+      ]
+    },
+    "MediaLike": {
+      "title": "MediaLike",
+      "description": "Per-user like marker for a media item (zero PII)",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "mediaId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "mediaId", "createdAt"]
+    },
+    "MediaComment": {
+      "title": "MediaComment",
+      "description": "Viewer comment on an administrator-published video, reel, or photo",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "mediaId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "text": { "type": "string", "minLength": 1, "maxLength": 1500 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "mediaId", "authorName", "text", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminAccount" },
+      "description": "Administrator RBAC membership records"
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User account profiles and preferences"
+    },
+    "/appConfig/{configId}": {
+      "schema": { "$ref": "#/entities/BrandingConfig" },
+      "description": "Publicly readable branding configuration (logo and accent color)"
+    },
+    "/dailyContent/{dateKey}": {
+      "schema": { "$ref": "#/entities/DailyContent" },
+      "description": "Official daily Catholic readings, saint info, and reflections indexed by YYYY-MM-DD"
+    },
+    "/novenas/{novenaId}": {
+      "schema": { "$ref": "#/entities/NovenaDefinition" },
+      "description": "Administrator-managed Novena catalog"
+    },
+    "/officialEvents/{eventId}": {
+      "schema": { "$ref": "#/entities/OfficialEvent" },
+      "description": "Administrator-managed calendar events and feasts"
+    },
+    "/prayers/{prayerId}": {
+      "schema": { "$ref": "#/entities/PrayerItem" },
+      "description": "Curated prayer library managed by administrators"
+    },
+    "/users/{userId}/personalEvents/{eventId}": {
+      "schema": { "$ref": "#/entities/PersonalEvent" },
+      "description": "User private personal calendar events"
+    },
+    "/users/{userId}/rosaryProgress/{progressId}": {
+      "schema": { "$ref": "#/entities/RosaryProgress" },
+      "description": "User saved Holy Rosary session progress"
+    },
+    "/users/{userId}/novenaProgress/{novenaId}": {
+      "schema": { "$ref": "#/entities/NovenaProgress" },
+      "description": "User active Novena day tracking and intentions"
+    },
+    "/users/{userId}/bibleNotes/{noteId}": {
+      "schema": { "$ref": "#/entities/BibleNote" },
+      "description": "User Bible bookmarks, favorite passages, and reading history"
+    },
+    "/users/{userId}/intentions/{intentionId}": {
+      "schema": { "$ref": "#/entities/PrayerIntention" },
+      "description": "User personal prayer intentions"
+    },
+    "/articles/{articleId}": {
+      "schema": { "$ref": "#/entities/Article" },
+      "description": "Administrator-published spiritual articles and reader engagement totals"
+    },
+    "/articles/{articleId}/likes/{userId}": {
+      "schema": { "$ref": "#/entities/ArticleLike" },
+      "description": "User like markers for an article"
+    },
+    "/articles/{articleId}/comments/{commentId}": {
+      "schema": { "$ref": "#/entities/ArticleComment" },
+      "description": "Reader comments on published articles"
+    },
+    "/triestItems/{itemId}": {
+      "schema": { "$ref": "#/entities/TriestItem" },
+      "description": "Administrator-curated writings, biography sections, and prayers of Fr. Peter Joseph Triest"
+    },
+    "/galleryItems/{itemId}": {
+      "schema": { "$ref": "#/entities/GalleryItem" },
+      "description": "Administrator-curated sacred gallery artwork and photos"
+    },
+    "/magazineIssues/{issueId}": {
+      "schema": { "$ref": "#/entities/MagazineIssue" },
+      "description": "Administrator-published Deus Caritas Est spiritual magazine issues"
+    },
+    "/mediaItems/{mediaId}": {
+      "schema": { "$ref": "#/entities/MediaItem" },
+      "description": "Administrator-published videos, reels, and photos with viewer engagement totals"
+    },
+    "/mediaItems/{mediaId}/likes/{userId}": {
+      "schema": { "$ref": "#/entities/MediaLike" },
+      "description": "Per-user like markers for a media item"
+    },
+    "/mediaItems/{mediaId}/comments/{commentId}": {
+      "schema": { "$ref": "#/entities/MediaComment" },
+      "description": "Viewer comments on published media items"
+    }
+  }
+}
