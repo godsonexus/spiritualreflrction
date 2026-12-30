@@ -65,7 +65,7 @@ export const BrothersOfCharityWindow: React.FC<BrothersOfCharityWindowProps> = (
   }, [romeEvents, data.events]);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {/* Hero Banner */}
       <div className="rounded-2xl overflow-hidden border border-slate-900/10 dark:border-white/10 grid grid-cols-1 md:grid-cols-12 bg-white/55 dark:bg-white/[0.03]">
         <div className="md:col-span-5 relative min-h-[190px]">
@@ -86,7 +86,7 @@ export const BrothersOfCharityWindow: React.FC<BrothersOfCharityWindowProps> = (
           </div>
         </div>
 
-        <div className="md:col-span-7 p-5 sm:p-6 space-y-3 flex flex-col justify-between">
+        <div className="md:col-span-7 p-4 sm:p-5 space-y-2.5 flex flex-col justify-between">
           <div className="space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="text-[11px] uppercase tracking-[0.18em] accent-text font-semibold">

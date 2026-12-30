@@ -146,34 +146,10 @@ export const FrTriestWindow: React.FC<FrTriestWindowProps> = ({
   };
 
   return (
-    <div className="space-y-5">
-      {/* Masthead */}
-      <header className="rounded-2xl border border-slate-900/10 dark:border-white/10 bg-white/55 dark:bg-white/[0.03] p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4">
-        <div className="space-y-1.5 max-w-2xl">
-          <div className="text-[11px] uppercase tracking-[0.18em] accent-text font-semibold">
-            {ui.triest.eyebrow}
-          </div>
-          <h2 className="font-display text-3xl font-semibold text-slate-900 dark:text-amber-50">
-            {ui.triest.heading}
-          </h2>
-          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-            {ui.triest.subtitle}
-          </p>
-        </div>
-
-        <button
-          type="button"
-          onClick={onOpenAdminTriest}
-          className="btn-theme-primary h-9 px-3.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
-        >
-          <Plus className="w-3.5 h-3.5 accent-text" />
-          {isAdmin ? ui.triest.adminAdd : ui.triest.adminCurate}
-        </button>
-      </header>
-
-      {/* 3 Section Tabs */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap gap-2">
+    <div className="space-y-2.5">
+      {/* Compact Top Toolbar: Section Tabs + Admin Action */}
+      <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-900/10 dark:border-white/10">
+        <div className="flex flex-wrap items-center gap-1.5">
           {(
             [
               { id: 'biography' as TriestTab, label: ui.triest.biographyTab, icon: UserCheck, count: counts.biography },
@@ -188,23 +164,31 @@ export const FrTriestWindow: React.FC<FrTriestWindowProps> = ({
                 key={item.id}
                 type="button"
                 onClick={() => setTab(item.id)}
-                className={`h-10 px-4 rounded-xl text-xs font-semibold flex items-center gap-2 cursor-pointer whitespace-nowrap ${
+                className={`h-8 px-3 rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
                   active
                     ? 'btn-theme-active'
                     : 'btn-theme-glass text-slate-600 dark:text-slate-300'
                 }`}
               >
-                <Icon className="w-4 h-4 accent-text" />
+                <Icon className="w-3.5 h-3.5 accent-text" />
                 <span>{item.label}</span>
                 <span className="font-mono-tabular text-[11px] opacity-75">({item.count})</span>
               </button>
             );
           })}
+          {translatedResult.loading && (
+            <span className="text-xs accent-text font-medium ml-1">{ui.common.translating}</span>
+          )}
         </div>
 
-        {translatedResult.loading && (
-          <span className="text-xs accent-text font-medium">{ui.common.translating}</span>
-        )}
+        <button
+          type="button"
+          onClick={onOpenAdminTriest}
+          className="btn-theme-primary h-8 px-3 rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
+        >
+          <Plus className="w-3.5 h-3.5 accent-text" />
+          {isAdmin ? ui.triest.adminAdd : ui.triest.adminCurate}
+        </button>
       </div>
 
       {/* Content Cards */}

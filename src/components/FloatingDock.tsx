@@ -55,7 +55,7 @@ export const FloatingDock: React.FC<FloatingDockProps> = ({
       }
     >
       <div
-        className={`glass-surface grid grid-cols-7 ${
+        className={`glass-surface dock-panel grid grid-cols-7 ${
           embedded
             ? 'rounded-xl sm:rounded-2xl p-1 gap-0.5 sm:gap-1'
             : 'rounded-2xl p-1.5 gap-0.5 sm:gap-1.5'
@@ -94,19 +94,19 @@ export const FloatingDock: React.FC<FloatingDockProps> = ({
               {item.id === 'triest' && (
                 <span
                   aria-hidden="true"
-                  className="absolute inset-0 rounded-[inherit] overflow-hidden pointer-events-none z-0"
-                  style={{
-                    WebkitMaskImage:
-                      'radial-gradient(ellipse 88% 88% at 50% 42%, rgba(0,0,0,0.92) 0%, rgba(0,0,0,0.48) 58%, rgba(0,0,0,0) 100%)',
-                    maskImage:
-                      'radial-gradient(ellipse 88% 88% at 50% 42%, rgba(0,0,0,0.92) 0%, rgba(0,0,0,0.48) 58%, rgba(0,0,0,0) 100%)',
-                  }}
+                  className="absolute inset-0 rounded-[inherit] overflow-hidden pointer-events-none z-0 flex items-center justify-center"
                 >
                   <img
                     src={DEFAULT_FR_TRIEST_PHOTO}
                     alt=""
                     referrerPolicy="no-referrer"
-                    className="w-full h-full object-cover object-[50%_20%] opacity-[0.26] dark:opacity-[0.34] blur-[0.4px] select-none transition-opacity duration-200 group-hover:opacity-[0.38]"
+                    className="h-full w-auto max-w-none object-contain opacity-[0.42] dark:opacity-[0.5] select-none transition-opacity duration-200 group-hover:opacity-[0.6]"
+                    style={{
+                      WebkitMaskImage:
+                        'radial-gradient(closest-side at 50% 46%, rgba(0,0,0,1) 42%, rgba(0,0,0,0.52) 76%, rgba(0,0,0,0) 100%)',
+                      maskImage:
+                        'radial-gradient(closest-side at 50% 46%, rgba(0,0,0,1) 42%, rgba(0,0,0,0.52) 76%, rgba(0,0,0,0) 100%)',
+                    }}
                   />
                 </span>
               )}

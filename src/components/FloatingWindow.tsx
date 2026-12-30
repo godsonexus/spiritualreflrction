@@ -142,11 +142,11 @@ export const FloatingWindow: React.FC<FloatingWindowProps> = ({
             origH: win.height,
           };
         }}
-        className="flex items-center justify-between gap-3 px-4 py-2.5 border-b border-slate-900/10 dark:border-white/10 bg-slate-100/60 dark:bg-white/[0.03] select-none cursor-grab active:cursor-grabbing touch-none shrink-0"
+        className="flex items-center justify-between gap-2.5 px-3.5 py-1.5 border-b border-slate-900/10 dark:border-white/10 bg-slate-100/60 dark:bg-white/[0.03] select-none cursor-grab active:cursor-grabbing touch-none shrink-0"
       >
-        <div className="flex items-center gap-2.5 min-w-0">
+        <div className="flex items-center gap-2 min-w-0">
           {icon && <span className="accent-text shrink-0">{icon}</span>}
-          <h2 className="font-display text-lg font-semibold tracking-wide text-slate-900 dark:text-amber-50 truncate">
+          <h2 className="font-display text-base sm:text-[17px] font-semibold tracking-wide text-slate-900 dark:text-amber-50 truncate leading-snug">
             {win.title}
           </h2>
           {!win.isMaximized && (
@@ -160,16 +160,16 @@ export const FloatingWindow: React.FC<FloatingWindowProps> = ({
             onClick={onMinimize}
             title="Minimize window"
             aria-label="Minimize window"
-            className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-900/10 dark:hover:bg-white/10 transition-colors cursor-pointer"
+            className="w-7 h-7 rounded-lg flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-900/10 dark:hover:bg-white/10 transition-colors cursor-pointer"
           >
-            <Minus className="w-4 h-4" />
+            <Minus className="w-3.5 h-3.5" />
           </button>
           <button
             type="button"
             onClick={onToggleMaximize}
             title={win.isMaximized ? 'Restore window' : 'Maximize window'}
             aria-label={win.isMaximized ? 'Restore window' : 'Maximize window'}
-            className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-900/10 dark:hover:bg-white/10 transition-colors cursor-pointer"
+            className="w-7 h-7 rounded-lg flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-900/10 dark:hover:bg-white/10 transition-colors cursor-pointer"
           >
             {win.isMaximized ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
           </button>
@@ -178,17 +178,17 @@ export const FloatingWindow: React.FC<FloatingWindowProps> = ({
             onClick={onClose}
             title="Close window"
             aria-label="Close window"
-            className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-rose-500/20 hover:text-rose-500 dark:hover:text-rose-300 transition-colors cursor-pointer"
+            className="w-7 h-7 rounded-lg flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-rose-500/20 hover:text-rose-500 dark:hover:text-rose-300 transition-colors cursor-pointer"
           >
-            <X className="w-4 h-4" />
+            <X className="w-3.5 h-3.5" />
           </button>
         </div>
       </div>
 
       {/* Scrollable Window Body */}
-      <div className="flex-1 overflow-y-auto overflow-x-hidden p-4 sm:p-5 flex flex-col">
+      <div className="flex-1 overflow-y-auto overflow-x-hidden p-2.5 sm:p-3 flex flex-col">
         <div className="flex-1">{children}</div>
-        <footer className="mt-5 pt-3 border-t border-slate-900/10 dark:border-white/10 text-center text-[11px] sm:text-xs shrink-0">
+        <footer className="mt-2 pt-1.5 border-t border-slate-900/10 dark:border-white/10 text-center text-[11px] sm:text-xs shrink-0">
           <span className="deus-caritas-animated">Deus Caritas Est</span>
         </footer>
       </div>

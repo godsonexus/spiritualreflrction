@@ -61,7 +61,7 @@ export const ReneStockmanWindow: React.FC<ReneStockmanWindowProps> = ({
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {/* Editorial Masthead */}
       <header className="rounded-2xl border border-slate-900/10 dark:border-white/10 overflow-hidden grid grid-cols-1 md:grid-cols-12 bg-white/55 dark:bg-white/[0.03]">
         <div className="md:col-span-5 relative min-h-[220px] overflow-hidden bg-black">
@@ -82,7 +82,7 @@ export const ReneStockmanWindow: React.FC<ReneStockmanWindowProps> = ({
           </div>
         </div>
 
-        <div className="md:col-span-7 p-5 sm:p-6 flex flex-col justify-between gap-4">
+        <div className="md:col-span-7 p-4 sm:p-5 flex flex-col justify-between gap-3">
           <div className="space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="text-[11px] uppercase tracking-[0.18em] accent-text font-semibold">

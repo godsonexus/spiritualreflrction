@@ -23,6 +23,7 @@ import { getUiText } from '../data/i18nUi';
 import { useAutoTranslate } from '../hooks/useAutoTranslate';
 import { speakSacredText, stopSacredSpeech } from '../utils/soundSanctuary';
 import { LanguageFlag } from './LanguageFlag';
+import { DEFAULT_HEADER_BG_PHOTO_ALT } from './LogoEmblem';
 
 interface BooksWindowProps {
   language?: AppLanguage;
@@ -318,9 +319,9 @@ export const BooksWindow: React.FC<BooksWindowProps> = ({
     ].filter(Boolean);
 
     return (
-      <div className="space-y-5">
+      <div className="space-y-3">
         {/* Top Toolbar */}
-        <div className="flex flex-wrap items-center justify-between gap-2.5 pb-3 border-b border-slate-900/10 dark:border-white/10">
+        <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-900/10 dark:border-white/10">
           <button
             type="button"
             onClick={() => {
@@ -328,18 +329,18 @@ export const BooksWindow: React.FC<BooksWindowProps> = ({
               setSpeakingId(null);
               setSelectedBookId(null);
             }}
-            className="btn-theme-glass h-9 px-3.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+            className="btn-theme-glass h-8 px-3 rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
           >
             <ArrowLeft className="w-3.5 h-3.5 accent-text" />
             {activeBook.labels.backButton}
           </button>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-1.5">
             {renderLanguagePicker()}
             <button
               type="button"
               onClick={() => handleSpeak(activeBook.id, narrationText)}
-              className="btn-theme-primary h-9 px-3.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+              className="btn-theme-primary h-8 px-3 rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
             >
               {isSpeaking ? (
                 <Square className="w-3 h-3 fill-current" />
@@ -362,7 +363,7 @@ export const BooksWindow: React.FC<BooksWindowProps> = ({
                   ].join('\n'),
                 )
               }
-              className="btn-theme-glass h-9 w-9 rounded-xl flex items-center justify-center cursor-pointer"
+              className="btn-theme-glass h-8 w-8 rounded-xl flex items-center justify-center cursor-pointer"
               title={ui.common.copy}
             >
               {copiedId === activeBook.id ? (
@@ -374,7 +375,7 @@ export const BooksWindow: React.FC<BooksWindowProps> = ({
             <button
               type="button"
               onClick={() => handleShare(activeBook)}
-              className="btn-theme-glass h-9 w-9 rounded-xl flex items-center justify-center cursor-pointer"
+              className="btn-theme-glass h-8 w-8 rounded-xl flex items-center justify-center cursor-pointer"
               title={ui.common.share}
             >
               <Share2 className="w-3.5 h-3.5 accent-text" />
@@ -478,27 +479,35 @@ export const BooksWindow: React.FC<BooksWindowProps> = ({
 
   // BOOK CATALOG LIST VIEW
   return (
-    <div className="space-y-5">
+    <div className="space-y-3">
       {/* Masthead */}
-      <header className="rounded-2xl border border-slate-900/10 dark:border-white/10 bg-white/55 dark:bg-white/[0.03] p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4">
-        <div className="space-y-1.5 max-w-2xl">
-          <div className="text-[11px] uppercase tracking-[0.18em] accent-text font-semibold">
+      <header className="rounded-2xl border border-slate-900/10 dark:border-white/10 bg-white/55 dark:bg-white/[0.03] px-3.5 py-2.5 sm:px-4 sm:py-3 flex flex-wrap sm:flex-nowrap items-center justify-between gap-2.5 sm:gap-3">
+        <div className="space-y-0.5 min-w-0">
+          <div className="text-[10px] uppercase tracking-[0.18em] accent-text font-semibold leading-tight">
             Selected Bibliography · Brothers of Charity
           </div>
-          <h2 className="font-display text-3xl font-semibold text-slate-900 dark:text-amber-50">
-            Books by Bro. René Stockman
+          <h2 className="font-display text-xl sm:text-2xl font-semibold text-slate-900 dark:text-amber-50 flex items-center gap-2 sm:gap-2.5 leading-tight">
+            <span className="w-8 h-8 rounded-full overflow-hidden border border-[rgba(var(--accent-rgb),0.45)] bg-black shadow-sm shrink-0">
+              <img
+                src={DEFAULT_HEADER_BG_PHOTO_ALT}
+                alt="Bro. René Stockman"
+                referrerPolicy="no-referrer"
+                className="w-full h-full object-cover object-[60%_46%] scale-[1.18] select-none"
+              />
+            </span>
+            <span className="truncate">Books by Bro. René Stockman</span>
           </h2>
-          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+          <p className="text-[11.5px] sm:text-xs text-slate-600 dark:text-slate-300 leading-snug line-clamp-1 sm:line-clamp-2">
             Click any book below to open its reading overview, key themes, prayer reflection, audio narration, and official publication link.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap sm:flex-nowrap items-center gap-1.5 shrink-0">
           {renderLanguagePicker()}
           <button
             type="button"
             onClick={onOpenStockman}
-            className="btn-theme-primary h-9 px-3.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+            className="btn-theme-primary h-8 px-3 rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
           >
             <UserCheck className="w-3.5 h-3.5 accent-text" />
             Author Biography
@@ -507,8 +516,8 @@ export const BooksWindow: React.FC<BooksWindowProps> = ({
       </header>
 
       {/* Filter Tabs + Search */}
-      <div className="flex flex-wrap items-center justify-between gap-2.5">
-        <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap gap-1.5">
           {(
             [
               { id: 'all' as BooksTab, label: 'All Books', icon: Library, count: counts.all },
@@ -524,7 +533,7 @@ export const BooksWindow: React.FC<BooksWindowProps> = ({
                 key={item.id}
                 type="button"
                 onClick={() => setTab(item.id)}
-                className={`h-9 px-3.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
+                className={`h-8 px-3 rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
                   active
                     ? 'btn-theme-active'
                     : 'btn-theme-glass text-slate-600 dark:text-slate-300'
@@ -545,7 +554,7 @@ export const BooksWindow: React.FC<BooksWindowProps> = ({
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Filter books..."
-            className="w-full h-9 pl-8 pr-3 rounded-xl border border-slate-900/10 dark:border-white/15 bg-white/70 dark:bg-slate-950/60 text-xs text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-[rgba(var(--accent-rgb),0.5)]"
+            className="w-full h-8 pl-8 pr-3 rounded-xl border border-slate-900/10 dark:border-white/15 bg-white/70 dark:bg-slate-950/60 text-xs text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-[rgba(var(--accent-rgb),0.5)]"
           />
         </div>
       </div>

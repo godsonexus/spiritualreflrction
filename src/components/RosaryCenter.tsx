@@ -243,7 +243,7 @@ export const RosaryCenter: React.FC<RosaryCenterProps> = ({
   const idleGradId = `beadIdle-${svgId}`;
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-2.5">
       {/* Compact Mystery Selector Bar */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap gap-1.5">
@@ -258,7 +258,7 @@ export const RosaryCenter: React.FC<RosaryCenterProps> = ({
                   setStepIndex(0);
                   setIsAutoPlaying(false);
                 }}
-                className={`px-2.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap cursor-pointer ${
+                className={`px-2.5 py-1 rounded-xl text-xs font-semibold whitespace-nowrap cursor-pointer ${
                   active
                     ? 'btn-theme-active'
                     : 'btn-theme-glass text-slate-600 dark:text-slate-300'

@@ -112,7 +112,7 @@ export const HomeClockWindow: React.FC<HomeClockWindowProps> = ({
   const sacredHour = getSacredHour(now.getHours());
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-3">
       <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
         {/* Luxury Analog Dial */}
         <div className="md:col-span-5 flex flex-col items-center justify-center py-2">

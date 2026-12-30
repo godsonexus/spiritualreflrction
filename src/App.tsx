@@ -226,6 +226,34 @@ const FIRESTORE_ALLOWED_ACCENTS = new Set([
   'custom',
 ]);
 const SEEN_ARTICLES_STORAGE_KEY = 'calender_seen_article_ids_v1';
+const COMMENT_TOKENS_STORAGE_KEY = 'calender_comment_tokens_v1';
+
+function readCommentDeleteToken(commentId: string): string {
+  try {
+    const raw = localStorage.getItem(COMMENT_TOKENS_STORAGE_KEY);
+    if (!raw) return '';
+    const map = JSON.parse(raw) as Record<string, string>;
+    return typeof map[commentId] === 'string' ? map[commentId] : '';
+  } catch {
+    return '';
+  }
+}
+
+function saveCommentDeleteToken(commentId: string, token: string): void {
+  if (!commentId || !token) return;
+  try {
+    const raw = localStorage.getItem(COMMENT_TOKENS_STORAGE_KEY);
+    const map = raw ? (JSON.parse(raw) as Record<string, string>) : {};
+    map[commentId] = token;
+    const keys = Object.keys(map);
+    if (keys.length > 200) {
+      keys.slice(0, keys.length - 200).forEach((k) => delete map[k]);
+    }
+    localStorage.setItem(COMMENT_TOKENS_STORAGE_KEY, JSON.stringify(map));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
 
 function getDefaultWindowGeometry(id: WindowId, vw: number, vh: number) {
   const maxAvailW = Math.max(320, vw - 64);
@@ -686,7 +714,10 @@ function CalenderAppInner() {
   // Load public branding, events, novenas, prayers, and articles from Express vault + Firestore
   useEffect(() => {
     fetch('/api/public/vault', {
-      headers: adminToken ? { Authorization: `Bearer ${adminToken}` } : {},
+      headers: {
+        ...(adminToken ? { Authorization: `Bearer ${adminToken}` } : {}),
+        'x-client-id': firebaseUser?.uid || readerClientId,
+      },
     })
       .then((r) => r.json())
       .then((vault) => {
@@ -1721,7 +1752,7 @@ function CalenderAppInner() {
 
   const handleSaveDailyContent = async (data: DailyLiturgyPackage) => {
     if (adminToken) {
-      await fetch('/api/admin/content/daily', {
+      const res = await fetch('/api/admin/content/daily', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -1729,6 +1760,11 @@ function CalenderAppInner() {
         },
         body: JSON.stringify(data),
       });
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
+        showToast(errData.error || 'Could not save daily content.');
+        return;
+      }
     }
     if (isFirebaseAdmin && firebaseUser) {
       try {
@@ -1770,13 +1806,17 @@ function CalenderAppInner() {
   const handleSaveOfficialEvent = async (evt: Omit<OfficialEvent, 'id'>) => {
     const id = `evt_${Date.now()}`;
     const record: OfficialEvent = { id, ...evt };
-    setOfficialEvents((prev) => [...prev, record]);
     if (adminToken) {
-      await fetch('/api/admin/content/events', {
+      const res = await fetch('/api/admin/content/events', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${adminToken}` },
         body: JSON.stringify(record),
       });
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
+        showToast(errData.error || 'Could not publish official celebration.');
+        return;
+      }
     }
     if (isFirebaseAdmin && firebaseUser) {
       try {
@@ -1795,30 +1835,39 @@ function CalenderAppInner() {
         handleFirestoreError(err, OperationType.CREATE, `officialEvents/${id}`);
       }
     }
+    setOfficialEvents((prev) => [...prev, record]);
     showToast('Official celebration published.');
   };
 
   const handleDeleteOfficialEvent = async (id: string) => {
-    setOfficialEvents((prev) => prev.filter((e) => e.id !== id));
     if (adminToken) {
-      await fetch(`/api/admin/content/events/${encodeURIComponent(id)}`, {
+      const res = await fetch(`/api/admin/content/events/${encodeURIComponent(id)}`, {
         method: 'DELETE',
         headers: { Authorization: `Bearer ${adminToken}` },
       });
+      if (!res.ok) {
+        showToast('Could not remove official celebration.');
+        return;
+      }
     }
     if (isFirebaseAdmin) {
       await deleteDoc(doc(db, 'officialEvents', id)).catch(() => {});
     }
+    setOfficialEvents((prev) => prev.filter((e) => e.id !== id));
   };
 
   const handleSaveCustomNovena = async (nov: NovenaDefinition) => {
-    setCustomNovenas((prev) => [...prev.filter((n) => n.id !== nov.id), nov]);
     if (adminToken) {
-      await fetch('/api/admin/content/novenas', {
+      const res = await fetch('/api/admin/content/novenas', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${adminToken}` },
         body: JSON.stringify(nov),
       });
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
+        showToast(errData.error || 'Could not publish novena.');
+        return;
+      }
     }
     if (isFirebaseAdmin && firebaseUser) {
       try {
@@ -1841,32 +1890,41 @@ function CalenderAppInner() {
         handleFirestoreError(err, OperationType.CREATE, `novenas/${nov.id}`);
       }
     }
+    setCustomNovenas((prev) => [...prev.filter((n) => n.id !== nov.id), nov]);
     showToast(`Novena "${nov.title}" published.`);
   };
 
   const handleDeleteCustomNovena = async (id: string) => {
-    setCustomNovenas((prev) => prev.filter((n) => n.id !== id));
     if (adminToken) {
-      await fetch(`/api/admin/content/novenas/${encodeURIComponent(id)}`, {
+      const res = await fetch(`/api/admin/content/novenas/${encodeURIComponent(id)}`, {
         method: 'DELETE',
         headers: { Authorization: `Bearer ${adminToken}` },
       });
+      if (!res.ok) {
+        showToast('Could not remove novena.');
+        return;
+      }
     }
     if (isFirebaseAdmin) {
       await deleteDoc(doc(db, 'novenas', id)).catch(() => {});
     }
+    setCustomNovenas((prev) => prev.filter((n) => n.id !== id));
   };
 
   const handleSavePrayer = async (p: Omit<PrayerItem, 'id'>) => {
     const id = `pr_${Date.now()}`;
     const record: PrayerItem = { id, ...p };
-    setPrayers((prev) => [...prev, record]);
     if (adminToken) {
-      await fetch('/api/admin/content/prayers', {
+      const res = await fetch('/api/admin/content/prayers', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${adminToken}` },
         body: JSON.stringify(record),
       });
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
+        showToast(errData.error || 'Could not save prayer.');
+        return;
+      }
     }
     if (isFirebaseAdmin && firebaseUser) {
       try {
@@ -1883,20 +1941,25 @@ function CalenderAppInner() {
         handleFirestoreError(err, OperationType.CREATE, `prayers/${id}`);
       }
     }
+    setPrayers((prev) => [...prev, record]);
     showToast(`Prayer "${p.title}" saved.`);
   };
 
   const handleDeletePrayer = async (id: string) => {
-    setPrayers((prev) => prev.filter((p) => p.id !== id));
     if (adminToken) {
-      await fetch(`/api/admin/content/prayers/${encodeURIComponent(id)}`, {
+      const res = await fetch(`/api/admin/content/prayers/${encodeURIComponent(id)}`, {
         method: 'DELETE',
         headers: { Authorization: `Bearer ${adminToken}` },
       });
+      if (!res.ok) {
+        showToast('Could not remove prayer.');
+        return;
+      }
     }
     if (isFirebaseAdmin) {
       await deleteDoc(doc(db, 'prayers', id)).catch(() => {});
     }
+    setPrayers((prev) => prev.filter((p) => p.id !== id));
   };
 
   const handleGrantAdminRole = async (
@@ -2344,16 +2407,20 @@ function CalenderAppInner() {
   };
 
   const handleDeleteMagazineIssue = async (id: string) => {
-    setMagazineIssues((prev) => prev.filter((item) => item.id !== id));
     if (adminToken) {
-      await fetch(`/api/admin/content/magazine/${encodeURIComponent(id)}`, {
+      const res = await fetch(`/api/admin/content/magazine/${encodeURIComponent(id)}`, {
         method: 'DELETE',
         headers: { Authorization: `Bearer ${adminToken}` },
       });
+      if (!res.ok) {
+        showToast('Could not remove magazine issue.');
+        return;
+      }
     }
     if (isFirebaseAdmin) {
       await deleteDoc(doc(db, 'magazineIssues', id)).catch(() => {});
     }
+    setMagazineIssues((prev) => prev.filter((item) => item.id !== id));
     showToast('Magazine issue removed.');
   };
 
@@ -2451,16 +2518,20 @@ function CalenderAppInner() {
   };
 
   const handleDeleteMediaItem = async (target: MediaItem) => {
-    setMediaItems((prev) => prev.filter((item) => item.id !== target.id));
     if (adminToken) {
-      await fetch(`/api/admin/content/media/${encodeURIComponent(target.id)}`, {
+      const res = await fetch(`/api/admin/content/media/${encodeURIComponent(target.id)}`, {
         method: 'DELETE',
         headers: { Authorization: `Bearer ${adminToken}` },
       });
+      if (!res.ok) {
+        showToast('Could not remove media item.');
+        return;
+      }
     }
     if (isFirebaseAdmin) {
       await deleteDoc(doc(db, 'mediaItems', target.id)).catch(() => {});
     }
+    setMediaItems((prev) => prev.filter((item) => item.id !== target.id));
     showToast('Media item removed.');
   };
 
@@ -2628,6 +2699,7 @@ function CalenderAppInner() {
           });
           batch.update(artRef, {
             commentsCount: nextCount,
+            lastCommentId: commentId,
             updatedAt: serverTimestamp(),
           });
           await batch.commit();
@@ -2668,6 +2740,9 @@ function CalenderAppInner() {
       if (res.ok) {
         const data = await res.json();
         if (data.comment) {
+          if (typeof data.deleteToken === 'string' && data.comment.id) {
+            saveCommentDeleteToken(data.comment.id, data.deleteToken);
+          }
           setCommentsByArticle((prev) => ({
             ...prev,
             [article.id]: [data.comment, ...(prev[article.id] || [])],
@@ -2710,7 +2785,11 @@ function CalenderAppInner() {
           const nextCount = Math.max(0, currentCount - 1);
           const batch = writeBatch(db);
           batch.delete(cmtRef);
-          batch.update(artRef, { commentsCount: nextCount, updatedAt: serverTimestamp() });
+          batch.update(artRef, {
+            commentsCount: nextCount,
+            lastCommentId: comment.id,
+            updatedAt: serverTimestamp(),
+          });
           await batch.commit();
           setCommentsByArticle((prev) => ({
             ...prev,
@@ -2726,6 +2805,8 @@ function CalenderAppInner() {
     }
 
     if (canUseVault) {
+      const deleteToken = readCommentDeleteToken(comment.id);
+      const fbIdToken = firebaseUser ? await firebaseUser.getIdToken().catch(() => '') : '';
       const res = await fetch(
         `/api/articles/${encodeURIComponent(article.id)}/comment/${encodeURIComponent(comment.id)}`,
         {
@@ -2733,8 +2814,10 @@ function CalenderAppInner() {
           headers: {
             'Content-Type': 'application/json',
             ...(adminToken ? { Authorization: `Bearer ${adminToken}` } : {}),
+            ...(fbIdToken ? { 'x-firebase-id-token': fbIdToken } : {}),
+            ...(deleteToken ? { 'x-comment-delete-token': deleteToken } : {}),
           },
-          body: JSON.stringify({ clientId: firebaseUser?.uid || readerClientId }),
+          body: JSON.stringify(deleteToken ? { deleteToken } : {}),
         },
       );
       if (res.ok) {
@@ -2756,6 +2839,9 @@ function CalenderAppInner() {
             ),
           );
         }
+      } else {
+        const errData = await res.json().catch(() => ({}));
+        showToast(errData.error || 'Could not delete this comment.');
       }
     }
   };
@@ -3068,7 +3154,7 @@ function CalenderAppInner() {
           </div>
 
           {/* A. TOP HEADER (Pinned inside the stationary glass outer panel) */}
-          <header className="shrink-0 relative z-30 mb-2 sm:mb-2.5 glass-surface rounded-2xl px-3 sm:px-6 py-2 flex items-center justify-between gap-2 sm:gap-4 shadow-lg">
+          <header className="shrink-0 relative z-30 mb-2 sm:mb-2.5 glass-surface rounded-2xl px-3 sm:px-6 py-2 flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-2 lg:gap-4 shadow-lg">
           {/* Right-side gradient-fading background photo (clipped inside panel only; never clips dropdowns or shifts layout) */}
           <div
             aria-hidden="true"
@@ -3161,36 +3247,36 @@ function CalenderAppInner() {
               />
             </button>
             <div className="flex flex-col justify-center min-w-0">
-              <span className="font-display text-lg sm:text-2xl font-bold tracking-[0.14em] sm:tracking-[0.18em] text-slate-900 dark:text-amber-50 whitespace-nowrap leading-none">
+              <span className="font-arial text-[15px] sm:text-[20px] font-bold uppercase tracking-[0.04em] sm:tracking-[0.06em] text-slate-900 dark:text-amber-50 truncate leading-none">
+                Bro. René Stockman
+              </span>
+              <span className="text-[12.5px] sm:text-[15px] font-semibold tracking-[0.04em] sm:tracking-[0.08em] accent-text mt-0.5 leading-tight truncate">
                 {normalizeBrandName(branding.brandName)}
               </span>
-              <span className="text-[9.5px] sm:text-[11px] font-medium tracking-[0.06em] sm:tracking-[0.12em] accent-text mt-1 leading-tight sm:whitespace-nowrap">
+              <span className="text-[10px] sm:text-[11px] font-medium tracking-[0.05em] text-slate-600 dark:text-slate-300 mt-0.5 leading-tight truncate">
                 Brothers of Charity
-              </span>
-              <span className="text-[9.5px] sm:text-[11px] font-medium tracking-[0.05em] text-slate-600 dark:text-slate-300 mt-0.5 leading-tight sm:whitespace-nowrap">
-                Bro. René Stockman
               </span>
             </div>
           </div>
 
           {/* Settings / Bible / Profile / Language / Three-Dots Menu */}
-          <div className="relative z-10 flex items-center justify-end gap-1 sm:gap-1.5 md:mr-[76px] lg:mr-[104px] shrink-0">
+          <div className="relative z-10 flex items-center justify-end gap-1.5 pt-1.5 border-t border-slate-900/10 dark:border-white/10 lg:pt-0 lg:border-t-0 lg:mr-[104px] shrink-0">
             <button
               type="button"
               onClick={() => openWindow('bible')}
-              className="btn-header-ios-glass h-9 px-2 sm:px-3 rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+              className="btn-header-ios-glass h-7 lg:h-9 px-2 lg:px-3 rounded-lg lg:rounded-xl text-[11px] lg:text-xs font-semibold flex items-center gap-1 lg:gap-1.5 cursor-pointer whitespace-nowrap"
               title={t.sections.bibleLibrary}
             >
-              <BookOpen className="w-3.5 h-3.5 accent-text" />
+              <BookOpen className="w-3 h-3 lg:w-3.5 lg:h-3.5 accent-text" />
               <span className="hidden sm:inline">{t.header.bible}</span>
             </button>
             <button
               type="button"
               onClick={() => openAdminAt('daily')}
-              className="btn-header-ios-glass h-9 px-2 sm:px-3 rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+              className="btn-header-ios-glass h-7 lg:h-9 px-2 lg:px-3 rounded-lg lg:rounded-xl text-[11px] lg:text-xs font-semibold flex items-center gap-1 lg:gap-1.5 cursor-pointer whitespace-nowrap"
               title="Administrator Control Panel"
             >
-              <Shield className="w-3.5 h-3.5 accent-text" />
+              <Shield className="w-3 h-3 lg:w-3.5 lg:h-3.5 accent-text" />
               <span className="hidden md:inline">{t.header.admin}</span>
             </button>
             <button
@@ -3206,7 +3292,7 @@ function CalenderAppInner() {
                   openAuthWindow();
                 }
               }}
-              className="btn-header-ios-glass h-9 px-2 sm:px-3 rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+              className="btn-header-ios-glass h-7 lg:h-9 px-2 lg:px-3 rounded-lg lg:rounded-xl text-[11px] lg:text-xs font-semibold flex items-center gap-1 lg:gap-1.5 cursor-pointer whitespace-nowrap"
               title={firebaseUser ? firebaseUser.email || t.header.profile : t.header.signIn}
             >
               {firebaseUser ? (
@@ -3216,10 +3302,10 @@ function CalenderAppInner() {
                       src={firebaseUser.photoURL}
                       alt={firebaseUser.displayName || 'User'}
                       referrerPolicy="no-referrer"
-                      className="w-4 h-4 rounded-full object-cover border border-[rgba(var(--accent-rgb),0.45)] shrink-0"
+                      className="w-3.5 h-3.5 lg:w-4 lg:h-4 rounded-full object-cover border border-[rgba(var(--accent-rgb),0.45)] shrink-0"
                     />
                   ) : (
-                    <UserIcon className="w-3.5 h-3.5 accent-text shrink-0" />
+                    <UserIcon className="w-3 h-3 lg:w-3.5 lg:h-3.5 accent-text shrink-0" />
                   )}
                   <span className="hidden sm:inline max-w-[90px] truncate">
                     {firebaseUser.displayName?.split(' ')[0] || firebaseUser.email?.split('@')[0] || t.header.profile}
@@ -3227,7 +3313,7 @@ function CalenderAppInner() {
                 </>
               ) : (
                 <>
-                  <LogIn className="w-3.5 h-3.5 accent-text shrink-0" />
+                  <LogIn className="w-3 h-3 lg:w-3.5 lg:h-3.5 accent-text shrink-0" />
                   <span>{t.header.signIn}</span>
                 </>
               )}
@@ -3245,14 +3331,14 @@ function CalenderAppInner() {
                 aria-haspopup="menu"
                 aria-expanded={langMenuOpen}
                 title={t.header.languageMenuTitle}
-                className={`h-9 px-2 sm:px-3 rounded-xl text-xs font-semibold flex items-center gap-1 sm:gap-1.5 cursor-pointer whitespace-nowrap ${
+                className={`h-7 lg:h-9 px-2 lg:px-3 rounded-lg lg:rounded-xl text-[11px] lg:text-xs font-semibold flex items-center gap-1 lg:gap-1.5 cursor-pointer whitespace-nowrap ${
                   langMenuOpen ? 'btn-header-ios-glass-active' : 'btn-header-ios-glass'
                 }`}
               >
-                <LanguageFlag code={preferences.language} className="w-4 h-3" />
+                <LanguageFlag code={preferences.language} className="w-3.5 h-2.5 lg:w-4 lg:h-3" />
                 <span className="hidden sm:inline">{ui.headerExtras.languageButton}</span>
                 <ChevronDown
-                  className={`w-3 h-3 opacity-70 shrink-0 transition-transform duration-150 ${
+                  className={`w-2.5 h-2.5 lg:w-3 lg:h-3 opacity-70 shrink-0 transition-transform duration-150 ${
                     langMenuOpen ? 'rotate-180' : ''
                   }`}
                 />
@@ -3313,11 +3399,11 @@ function CalenderAppInner() {
                 aria-haspopup="menu"
                 aria-expanded={moreMenuOpen}
                 title={ui.headerExtras.sanctuaryMenu}
-                className={`h-9 w-9 rounded-xl flex items-center justify-center cursor-pointer ${
+                className={`h-7 w-7 lg:h-9 lg:w-9 rounded-lg lg:rounded-xl flex items-center justify-center cursor-pointer ${
                   moreMenuOpen ? 'btn-header-ios-glass-active' : 'btn-header-ios-glass'
                 }`}
               >
-                <MoreVertical className="w-4 h-4 accent-text" />
+                <MoreVertical className="w-3.5 h-3.5 lg:w-4 lg:h-4 accent-text" />
               </button>
 
               {moreMenuOpen && (
@@ -3579,7 +3665,7 @@ function CalenderAppInner() {
         {(branding.dailyQuote === undefined ? DEFAULT_DAILY_QUOTE : branding.dailyQuote.trim()) && (
           <section
             aria-label="Daily quote of Father Triest"
-            className="relative glass-surface rounded-xl pr-4 sm:pr-5 py-1.5 min-h-[48px] sm:min-h-[54px] flex items-center overflow-hidden min-w-0"
+            className="relative glass-surface rounded-xl pr-4 sm:pr-5 py-2 min-h-[52px] sm:min-h-[58px] flex items-center overflow-hidden min-w-0"
           >
             {/* Clear gradient-faded Fr. Triest portrait on the left (clipped strictly to panel, non-blocking) */}
             <div
@@ -3624,7 +3710,7 @@ function CalenderAppInner() {
             </div>
 
             <div className="marquee-container relative z-10 flex-1 min-w-0 ml-[66px] sm:ml-[80px] overflow-hidden">
-              <div className="marquee-track-rtl text-[13.5px] sm:text-[15px] leading-tight font-display italic tracking-wide text-slate-800 dark:text-amber-50">
+              <div className="marquee-track-rtl text-lg sm:text-[23px] font-medium leading-snug font-display italic tracking-wide text-slate-900 dark:text-amber-50">
                 <span>
                   {branding.dailyQuote === undefined
                     ? DEFAULT_DAILY_QUOTE
@@ -3635,12 +3721,13 @@ function CalenderAppInner() {
           </section>
         )}
 
-        {/* D. DAILY READING */}
+        {/* D. DAILY READING & E. DAILY REFLECTION (Side-by-side on desktop) */}
         <div className="space-y-2.5 sm:space-y-3">
-          <section
-            id="daily-reading-panel"
-            className="scroll-mt-1 glass-surface rounded-3xl px-4 sm:px-5 pt-3.5 sm:pt-4 pb-4 sm:pb-5 flex flex-col h-[480px] sm:h-[520px] min-h-[380px] overflow-hidden"
-          >
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-2.5 sm:gap-3 items-stretch">
+            <section
+              id="daily-reading-panel"
+              className="scroll-mt-1 glass-surface rounded-3xl px-4 sm:px-5 pt-3.5 sm:pt-4 pb-4 sm:pb-5 flex flex-col h-[480px] sm:h-[520px] min-h-[380px] min-w-0 overflow-hidden"
+            >
             <div className="shrink-0 flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 border-b border-slate-900/10 dark:border-white/10 pb-2">
               <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 min-w-0">
                 <h2 className="font-liturgical text-sm sm:text-[15px] font-semibold uppercase tracking-[0.14em] leading-none text-slate-900 dark:text-amber-50 whitespace-nowrap">
@@ -3824,9 +3911,8 @@ function CalenderAppInner() {
             </div>
           </section>
 
-          {/* E. DAILY REFLECTION + PRAYER INTENTIONS */}
-          <section className="flex flex-col gap-2.5 sm:gap-3 min-w-0">
-              <div className="glass-surface rounded-3xl px-4 sm:px-5 pt-3.5 sm:pt-4 pb-4 sm:pb-5 flex flex-col h-[440px] sm:h-[460px] lg:h-[480px] overflow-hidden">
+            {/* E. DAILY REFLECTION */}
+            <section className="glass-surface rounded-3xl px-4 sm:px-5 pt-3.5 sm:pt-4 pb-4 sm:pb-5 flex flex-col h-[440px] sm:h-[460px] lg:h-[520px] min-h-[380px] min-w-0 overflow-hidden">
               <div className="shrink-0 flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 border-b border-slate-900/10 dark:border-white/10 pb-2">
                 <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 min-w-0">
                   <h2 className="font-liturgical text-sm sm:text-[15px] font-semibold uppercase tracking-[0.14em] leading-none text-slate-900 dark:text-amber-50 whitespace-nowrap">
@@ -3882,10 +3968,11 @@ function CalenderAppInner() {
                   </div>
                 )}
               </div>
-            </div>
+            </section>
+          </div>
 
-            {/* Quick Personal Prayer Intentions Card */}
-            <div className="shrink-0 glass-surface rounded-3xl p-5 space-y-3">
+          {/* Quick Personal Prayer Intentions Card */}
+          <div className="glass-surface rounded-3xl p-5 space-y-3">
               <h3 className="text-xs font-semibold uppercase tracking-wider flex items-center gap-2 text-slate-700 dark:text-amber-100">
                 <HeartHandshake className="w-4 h-4 accent-text" /> {t.sections.intentionsTitle}
               </h3>
@@ -3918,8 +4005,7 @@ function CalenderAppInner() {
                   ))}
                 </div>
               )}
-            </div>
-            </section>
+          </div>
         </div>
 
         {/* 3. REAL MONTHLY CALENDAR BELOW DAILY CONTENT */}
@@ -4053,7 +4139,16 @@ function CalenderAppInner() {
       <FloatingWindow
         win={{ ...windows.triest365, title: ui.windowTitles.triest365 }}
         isActive={topOpenWindowId === 'triest365'}
-        icon={<BookOpen className="w-4 h-4" />}
+        icon={
+          <span className="block w-7 h-7 rounded-full overflow-hidden border border-[rgba(var(--accent-rgb),0.5)] bg-slate-900 shadow-sm">
+            <img
+              src={DEFAULT_FR_TRIEST_PHOTO}
+              alt="Ven. Fr. Peter Joseph Triest"
+              referrerPolicy="no-referrer"
+              className="w-full h-full object-cover object-[50%_18%] select-none"
+            />
+          </span>
+        }
         onFocus={() => focusWindow('triest365')}
         onClose={() => closeWindow('triest365')}
         onMinimize={() => minimizeWindow('triest365')}
@@ -4063,6 +4158,7 @@ function CalenderAppInner() {
         <FrTriest365Window
           dateKey={selectedDateKey}
           todayDateKey={todayDateKey}
+          weekStartsMonday={preferences.weekStartsMonday}
         />
       </FloatingWindow>
 
@@ -4239,7 +4335,16 @@ function CalenderAppInner() {
       <FloatingWindow
         win={{ ...windows.triest, title: ui.windowTitles.triest }}
         isActive={topOpenWindowId === 'triest'}
-        icon={<Feather className="w-4 h-4" />}
+        icon={
+          <span className="block w-7 h-7 rounded-full overflow-hidden border border-[rgba(var(--accent-rgb),0.5)] bg-slate-900 shadow-sm">
+            <img
+              src={DEFAULT_FR_TRIEST_PHOTO}
+              alt="Ven. Fr. Peter Joseph Triest"
+              referrerPolicy="no-referrer"
+              className="w-full h-full object-cover object-[50%_18%] select-none"
+            />
+          </span>
+        }
         onFocus={() => focusWindow('triest')}
         onClose={() => closeWindow('triest')}
         onMinimize={() => minimizeWindow('triest')}

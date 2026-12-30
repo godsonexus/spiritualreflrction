@@ -214,20 +214,21 @@ export const FrTriestDailyPanel: React.FC<FrTriestDailyPanelProps> = ({
             aria-haspopup="listbox"
             aria-expanded={menuOpen}
             aria-label="choose quote language"
-            className="triest-lang-glow inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 font-sans text-[12px] font-medium leading-none text-neutral-800 dark:text-stone-100 whitespace-nowrap shrink-0 cursor-pointer"
+            data-flag={selectedLang}
+            className="triest-lang-glow triest-lang-btn-365 relative inline-flex items-center gap-1 rounded-full h-7 px-2 sm:px-2.5 font-sans text-[11px] font-medium leading-none text-neutral-800 dark:text-stone-100 whitespace-nowrap shrink-0 cursor-pointer"
           >
             <span
               className="pointer-events-none absolute inset-0 overflow-hidden rounded-full triest-lang-sheen"
               aria-hidden="true"
             />
             {loading ? (
-              <Loader2 className="relative z-10 h-3.5 w-3.5 animate-spin opacity-80" aria-hidden="true" />
+              <Loader2 className="relative z-10 h-3 w-3 animate-spin opacity-80" aria-hidden="true" />
             ) : (
-              <LanguageFlag code={selectedLang} className="relative z-10 w-4 h-[11px]" />
+              <LanguageFlag code={selectedLang} className="relative z-10 w-3.5 h-[10px]" />
             )}
             <span className="relative z-10">{activeLang.short}</span>
             <ChevronDown
-              className={`relative z-10 h-3 w-3 opacity-70 transition-transform duration-200 ease-out ${menuOpen ? 'rotate-180' : ''}`}
+              className={`relative z-10 h-2.5 w-2.5 opacity-70 transition-transform duration-200 ease-out ${menuOpen ? 'rotate-180' : ''}`}
               aria-hidden="true"
             />
           </button>

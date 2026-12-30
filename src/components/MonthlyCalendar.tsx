@@ -220,15 +220,15 @@ export const MonthlyCalendar: React.FC<MonthlyCalendarProps> = ({
   };
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-3">
       {/* Month & Year Navigator */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-1.5">
           <button
             type="button"
             onClick={goPrevMonth}
             aria-label="Previous month"
-            className="btn-theme-glass w-10 h-10 rounded-xl flex items-center justify-center cursor-pointer"
+            className="btn-theme-glass w-8 h-8 rounded-xl flex items-center justify-center cursor-pointer"
           >
             <ChevronLeft className="w-4 h-4" />
           </button>
@@ -241,7 +241,7 @@ export const MonthlyCalendar: React.FC<MonthlyCalendarProps> = ({
               if (viewYear === todayYear && nextM > todayMonth) return;
               setViewMonth(nextM);
             }}
-            className="h-10 px-3 rounded-xl border border-slate-900/10 dark:border-white/15 bg-white/70 dark:bg-slate-900/80 text-sm font-medium text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-amber-300/40"
+            className="h-8 px-2.5 rounded-xl border border-slate-900/10 dark:border-white/15 bg-white/70 dark:bg-slate-900/80 text-xs sm:text-sm font-medium text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-amber-300/40"
           >
             {monthNames.map((name, index) => {
               const monthNum = index + 1;
@@ -256,7 +256,7 @@ export const MonthlyCalendar: React.FC<MonthlyCalendarProps> = ({
             })}
           </select>
 
-          <div className="flex items-center rounded-xl border border-slate-900/10 dark:border-white/15 bg-white/70 dark:bg-slate-900/80 h-10 overflow-hidden">
+          <div className="flex items-center rounded-xl border border-slate-900/10 dark:border-white/15 bg-white/70 dark:bg-slate-900/80 h-8 overflow-hidden">
             <button
               type="button"
               onClick={() => setViewYear((y) => Math.max(1900, y - 1))}

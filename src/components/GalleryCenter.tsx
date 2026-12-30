@@ -125,15 +125,15 @@ export const GalleryCenter: React.FC<GalleryCenterProps> = ({
   };
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-3">
       {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-900/10 dark:border-white/10">
+      <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-900/10 dark:border-white/10">
         <div>
-          <h2 className="font-display text-2xl font-semibold text-slate-900 dark:text-amber-50 flex items-center gap-2">
-            <ImageIcon className="w-5 h-5 accent-text" />
+          <h2 className="font-display text-xl sm:text-[22px] font-semibold text-slate-900 dark:text-amber-50 flex items-center gap-2 leading-tight">
+            <ImageIcon className="w-4 h-4 sm:w-5 sm:h-5 accent-text" />
             {ui.gallery.heading}
           </h2>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 flex flex-wrap items-center gap-2">
+          <p className="text-[11.5px] sm:text-xs text-slate-500 dark:text-slate-400 mt-0.5 flex flex-wrap items-center gap-2 leading-snug">
             <span>{ui.gallery.subtitle}</span>
             {translated.loading && (
               <span className="accent-text font-medium">{ui.common.translating}</span>
@@ -145,7 +145,7 @@ export const GalleryCenter: React.FC<GalleryCenterProps> = ({
           <button
             type="button"
             onClick={onOpenAdminGallery}
-            className="btn-theme-primary h-9 px-3 rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+            className="btn-theme-primary h-8 px-3 rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
           >
             <Plus className="w-3.5 h-3.5 accent-text" /> {ui.gallery.manage}
           </button>
@@ -159,7 +159,7 @@ export const GalleryCenter: React.FC<GalleryCenterProps> = ({
             key={cat}
             type="button"
             onClick={() => setCategory(cat)}
-            className={`px-3 py-1.5 rounded-lg text-[11px] font-semibold cursor-pointer whitespace-nowrap ${
+            className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold cursor-pointer whitespace-nowrap ${
               category === cat
                 ? 'btn-theme-active'
                 : 'btn-theme-glass text-slate-600 dark:text-slate-300'

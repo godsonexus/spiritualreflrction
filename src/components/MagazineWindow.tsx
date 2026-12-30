@@ -164,8 +164,8 @@ export const MagazineWindow: React.FC<MagazineWindowProps> = ({
       .filter(Boolean);
 
     return (
-      <div className="space-y-5">
-        <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-900/10 dark:border-white/10">
+      <div className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-900/10 dark:border-white/10">
           <button
             type="button"
             onClick={() => {
@@ -173,7 +173,7 @@ export const MagazineWindow: React.FC<MagazineWindowProps> = ({
               setSpeaking(false);
               setReadingFeature(null);
             }}
-            className="btn-theme-glass h-9 px-3 rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+            className="btn-theme-glass h-8 px-3 rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
           >
             <ArrowLeft className="w-3.5 h-3.5 accent-text" /> {ui.magazine.backToMagazine}
           </button>
@@ -181,7 +181,7 @@ export const MagazineWindow: React.FC<MagazineWindowProps> = ({
           <button
             type="button"
             onClick={() => handleToggleSpeech(featData.title, featData.content)}
-            className="btn-theme-primary h-9 px-3 rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+            className="btn-theme-primary h-8 px-3 rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
           >
             {speaking ? <Square className="w-3 h-3 fill-current" /> : <Volume2 className="w-3.5 h-3.5 accent-text" />}
             {speaking ? ui.common.stop : ui.common.listen}
@@ -225,31 +225,31 @@ export const MagazineWindow: React.FC<MagazineWindowProps> = ({
     .filter(Boolean);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-3.5">
       {/* Masthead */}
-      <header className="flex flex-wrap items-end justify-between gap-3 pb-4 border-b border-slate-900/15 dark:border-white/15">
-        <div>
-          <div className="text-[11px] uppercase tracking-[0.22em] accent-text font-semibold flex items-center gap-1.5">
+      <header className="flex flex-wrap items-center justify-between gap-2.5 pb-2.5 border-b border-slate-900/15 dark:border-white/15">
+        <div className="min-w-0">
+          <div className="text-[10.5px] uppercase tracking-[0.2em] accent-text font-semibold flex items-center gap-1.5 leading-tight">
             <Newspaper className="w-3.5 h-3.5" />
             {activeIssue.issueNumber} ·
             <LanguageFlag code={langMeta.code} className="w-4 h-3 inline-block" />
             {langMeta.englishName}
           </div>
-          <h2 className="font-display text-3xl sm:text-4xl font-semibold text-slate-900 dark:text-amber-50 leading-tight mt-0.5">
+          <h2 className="font-display text-2xl sm:text-3xl font-semibold text-slate-900 dark:text-amber-50 leading-tight mt-0.5">
             {displayTitle}
           </h2>
           {displaySubtitle && (
-            <p className="font-scripture italic text-sm sm:text-base text-slate-600 dark:text-slate-300 mt-1">
+            <p className="font-scripture italic text-xs sm:text-sm text-slate-600 dark:text-slate-300 mt-0.5 leading-snug">
               {displaySubtitle}
             </p>
           )}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-1.5 shrink-0">
           <button
             type="button"
             onClick={onOpenSettingsArticlePrefs}
-            className="btn-theme-glass h-9 px-3 rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+            className="btn-theme-glass h-8 px-3 rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
           >
             <Globe className="w-3.5 h-3.5 accent-text" /> {ui.magazine.fontAndLang}
           </button>
@@ -257,7 +257,7 @@ export const MagazineWindow: React.FC<MagazineWindowProps> = ({
             <button
               type="button"
               onClick={onOpenAdminMagazine}
-              className="btn-theme-primary h-9 px-3 rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+              className="btn-theme-primary h-8 px-3 rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
             >
               <Plus className="w-3.5 h-3.5 accent-text" /> {ui.magazine.publishIssue}
             </button>

@@ -263,7 +263,7 @@ export interface VerifiedFirebaseAdmin {
   email: string;
 }
 
-export async function verifyFirebaseAdminIdToken(
+export async function verifyFirebaseUserIdToken(
   idToken: string | null | undefined,
 ): Promise<VerifiedFirebaseAdmin | null> {
   if (!idToken) return null;
@@ -298,18 +298,30 @@ export async function verifyFirebaseAdminIdToken(
 
     const email = typeof payload.email === 'string' ? payload.email.toLowerCase() : '';
     if (!email) return null;
+    return { uid: payload.sub, email };
+  } catch {
+    return null;
+  }
+}
 
-    if (email === BOOTSTRAP_ADMIN_EMAIL) {
-      return { uid: payload.sub, email };
-    }
-
+export async function verifyFirebaseAdminIdToken(
+  idToken: string | null | undefined,
+): Promise<VerifiedFirebaseAdmin | null> {
+  const user = await verifyFirebaseUserIdToken(idToken);
+  if (!user || !idToken) return null;
+  if (user.email === BOOTSTRAP_ADMIN_EMAIL) {
+    return user;
+  }
+  const cfg = loadFirebaseConfig();
+  if (!cfg) return null;
+  try {
     // Delegated admin check via Firestore REST API using the caller's own verified token (no IAM needed)
-    const adminDocUrl = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(cfg.projectId)}/databases/${encodeURIComponent(cfg.firestoreDatabaseId)}/documents/admins/${encodeURIComponent(payload.sub)}`;
+    const adminDocUrl = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(cfg.projectId)}/databases/${encodeURIComponent(cfg.firestoreDatabaseId)}/documents/admins/${encodeURIComponent(user.uid)}`;
     const adminRes = await fetch(adminDocUrl, {
       headers: { Authorization: `Bearer ${idToken}` },
     });
     if (adminRes.ok) {
-      return { uid: payload.sub, email };
+      return user;
     }
     return null;
   } catch {

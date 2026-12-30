@@ -612,11 +612,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-3">
       {/* Admin Top Status Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-900/10 dark:border-white/10">
-        <div className="flex items-center gap-2.5">
-          <ShieldCheck className="w-5 h-5 text-emerald-400" />
+      <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-900/10 dark:border-white/10">
+        <div className="flex items-center gap-2">
+          <ShieldCheck className="w-4 h-4 sm:w-5 sm:h-5 text-emerald-400" />
           <div className="text-xs">
             <span className="font-semibold text-slate-900 dark:text-amber-100">
               Administrator Session Active
@@ -629,12 +629,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5">
           {!isFirebaseAdmin && (
             <button
               type="button"
               onClick={onSignInGoogle}
-              className="btn-theme-primary h-9 px-3 rounded-xl text-xs font-semibold cursor-pointer whitespace-nowrap"
+              className="btn-theme-primary h-8 px-3 rounded-xl text-xs font-semibold cursor-pointer whitespace-nowrap"
             >
               Verify Google Admin
             </button>
@@ -643,7 +643,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             <button
               type="button"
               onClick={handleLogoutVault}
-              className="btn-theme-glass h-9 px-3 rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+              className="btn-theme-glass h-8 px-3 rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
             >
               <LogOut className="w-3.5 h-3.5" /> Lock Vault
             </button>

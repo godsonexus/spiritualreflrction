@@ -24,6 +24,7 @@ export interface VaultArticleComment {
   text: string;
   createdAt: string;
   updatedAt?: string;
+  deleteTokenHash?: string;
 }
 
 export interface VaultArticle {
@@ -110,7 +111,7 @@ export interface ServerVaultData {
     logoOffsetX: number;
     logoOffsetY: number;
     logoShape: 'circle' | 'rounded' | 'free';
-    accentColor: 'champagne' | 'silver' | 'crimson' | 'emerald' | 'violet';
+    accentColor: 'champagne' | 'silver' | 'crimson' | 'emerald' | 'violet' | 'azure' | 'rose' | 'custom';
     dailyQuote?: string;
     headerBgDataUrl?: string;
     headerBgOffsetY?: number;
@@ -164,9 +165,15 @@ function readStoredCredential(): StoredAdminCredential | null {
   }
 }
 
-function writeStoredCredential(cred: StoredAdminCredential): void {
+function writeFileAtomic(filePath: string, content: string, mode = 0o600): void {
   ensureVaultDir();
-  fs.writeFileSync(CRED_FILE, JSON.stringify(cred, null, 2), 'utf-8');
+  const tmpPath = `${filePath}.${process.pid}.${crypto.randomBytes(6).toString('hex')}.tmp`;
+  fs.writeFileSync(tmpPath, content, { encoding: 'utf-8', mode });
+  fs.renameSync(tmpPath, filePath);
+}
+
+function writeStoredCredential(cred: StoredAdminCredential): void {
+  writeFileAtomic(CRED_FILE, JSON.stringify(cred, null, 2), 0o600);
 }
 
 export function getAdminAuthStatus() {
@@ -192,7 +199,21 @@ export function claimFirstAdminPassword(password: string): { ok: boolean; error?
   }
   const { salt, hash } = hashPasswordScrypt(password);
   const now = new Date().toISOString();
-  writeStoredCredential({ salt, hash, claimedAt: now, updatedAt: now });
+  const payload = JSON.stringify({ salt, hash, claimedAt: now, updatedAt: now }, null, 2);
+  ensureVaultDir();
+  try {
+    const fd = fs.openSync(CRED_FILE, 'wx', 0o600);
+    try {
+      fs.writeFileSync(fd, payload, 'utf-8');
+    } finally {
+      fs.closeSync(fd);
+    }
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException)?.code === 'EEXIST') {
+      return { ok: false, error: 'Administrator password has already been claimed. Please sign in.' };
+    }
+    throw err;
+  }
   const token = issueAdminSession('super_admin', 'Vault Administrator');
   return { ok: true, token };
 }
@@ -336,6 +357,5 @@ export function readVaultData(): ServerVaultData {
 }
 
 export function writeVaultData(data: ServerVaultData): void {
-  ensureVaultDir();
-  fs.writeFileSync(CONTENT_FILE, JSON.stringify(data, null, 2), 'utf-8');
+  writeFileAtomic(CONTENT_FILE, JSON.stringify(data, null, 2), 0o600);
 }

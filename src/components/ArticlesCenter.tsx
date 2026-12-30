@@ -487,13 +487,13 @@ export const ArticlesCenter: React.FC<ArticlesCenterProps> = ({
     const firstTextIdx = blocks.findIndex((b) => b.type === 'text');
 
     return (
-      <div className="space-y-5">
+      <div className="space-y-3">
         {/* Top Navigation Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-900/10 dark:border-white/10">
+        <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-900/10 dark:border-white/10">
           <button
             type="button"
             onClick={() => setSelectedId(null)}
-            className="btn-theme-glass h-9 px-3 rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+            className="btn-theme-glass h-8 px-3 rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
           >
             <ArrowLeft className="w-3.5 h-3.5 accent-text" />
             {copy.backToList}
@@ -765,15 +765,15 @@ export const ArticlesCenter: React.FC<ArticlesCenterProps> = ({
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-3">
       {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-900/10 dark:border-white/10">
+      <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-900/10 dark:border-white/10">
         <div>
-          <h2 className="font-display text-2xl font-semibold text-slate-900 dark:text-amber-50 flex items-center gap-2">
-            <FileText className="w-5 h-5 accent-text" />
+          <h2 className="font-display text-xl sm:text-[22px] font-semibold text-slate-900 dark:text-amber-50 flex items-center gap-2 leading-tight">
+            <FileText className="w-4 h-4 sm:w-5 sm:h-5 accent-text" />
             {copy.heading}
           </h2>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 flex flex-wrap items-center gap-2">
+          <p className="text-[11.5px] sm:text-xs text-slate-500 dark:text-slate-400 mt-0.5 flex flex-wrap items-center gap-2 leading-snug">
             <span>{copy.subtitle}</span>
             {activeDateKey && (
               <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border border-[rgba(var(--accent-rgb),0.3)] bg-[rgba(var(--accent-rgb),0.1)] accent-text text-[10.5px] font-semibold">
@@ -786,12 +786,12 @@ export const ArticlesCenter: React.FC<ArticlesCenterProps> = ({
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-1.5">
           {onOpenArticlePrefs && (
             <button
               type="button"
               onClick={onOpenArticlePrefs}
-              className="btn-theme-glass h-9 px-3 rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+              className="btn-theme-glass h-8 px-3 rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
             >
               <LanguageFlag code={articleLangMeta.code} className="w-4 h-3" />
               {articleLangMeta.englishName}
@@ -801,7 +801,7 @@ export const ArticlesCenter: React.FC<ArticlesCenterProps> = ({
             <button
               type="button"
               onClick={onOpenAdminArticles}
-              className="btn-theme-primary h-9 px-3 rounded-xl text-xs font-semibold cursor-pointer whitespace-nowrap"
+              className="btn-theme-primary h-8 px-3 rounded-xl text-xs font-semibold cursor-pointer whitespace-nowrap"
             >
               {copy.writeFirstHint}
             </button>
@@ -811,7 +811,7 @@ export const ArticlesCenter: React.FC<ArticlesCenterProps> = ({
 
       {/* Search & Category Filter */}
       {articles.length > 0 && (
-        <div className="space-y-2.5">
+        <div className="space-y-2">
           <div className="relative">
             <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
@@ -819,7 +819,7 @@ export const ArticlesCenter: React.FC<ArticlesCenterProps> = ({
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder={copy.searchPlaceholder}
-              className="w-full h-10 pl-9 pr-3 rounded-xl border border-slate-900/10 dark:border-white/15 bg-white/75 dark:bg-slate-950/75 text-xs"
+              className="w-full h-9 pl-9 pr-3 rounded-xl border border-slate-900/10 dark:border-white/15 bg-white/75 dark:bg-slate-950/75 text-xs"
             />
           </div>
 

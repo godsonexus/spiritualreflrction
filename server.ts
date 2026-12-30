@@ -38,6 +38,7 @@ import {
   resolveSafeMediaFilePath,
   resolveUploadExtension,
   verifyFirebaseAdminIdToken,
+  verifyFirebaseUserIdToken,
 } from './server/mediaUpload.ts';
 
 const PORT = Number(process.env.PORT || 3000);
@@ -93,10 +94,101 @@ function isValidDateKey(val: unknown): val is string {
   return typeof val === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(val);
 }
 
+function createRateLimiter(maxRequests: number, windowMs: number, message: string) {
+  const hits = new Map<string, number[]>();
+  const MAX_TRACKED_KEYS = 2000;
+  return (req: express.Request, res: express.Response, next: express.NextFunction): void => {
+    const key = String(req.ip || req.socket.remoteAddress || 'unknown').slice(0, 80);
+    const now = Date.now();
+    const recent = (hits.get(key) || []).filter((ts) => now - ts < windowMs);
+    if (recent.length >= maxRequests) {
+      const retryAfterSec = Math.max(1, Math.ceil((windowMs - (now - recent[0])) / 1000));
+      res.setHeader('Retry-After', String(retryAfterSec));
+      res.status(429).json({ error: message });
+      return;
+    }
+    recent.push(now);
+    hits.set(key, recent);
+    if (hits.size > MAX_TRACKED_KEYS) {
+      for (const [k, timestamps] of hits) {
+        if (timestamps.every((ts) => now - ts >= windowMs)) {
+          hits.delete(k);
+        }
+      }
+    }
+    next();
+  };
+}
+
+function hashDeleteToken(token: string): string {
+  return crypto.createHash('sha256').update(token).digest('hex');
+}
+
+function sanitizePublicArticle(
+  article: ReturnType<typeof readVaultData>['articles'][number],
+  viewerClientId: string,
+  isAdmin: boolean,
+) {
+  const likedBy = Array.isArray(article.likedByClientIds) ? article.likedByClientIds : [];
+  const viewerLiked = Boolean(viewerClientId && likedBy.includes(viewerClientId));
+  const comments = Array.isArray(article.comments)
+    ? article.comments.map((c) => {
+        const safeComment = { ...c };
+        delete safeComment.deleteTokenHash;
+        if (!isAdmin && (!viewerClientId || c.ownerId !== viewerClientId)) {
+          safeComment.ownerId = '';
+        }
+        return safeComment;
+      })
+    : [];
+  return {
+    ...article,
+    likedByClientIds: viewerLiked ? [viewerClientId] : [],
+    comments,
+  };
+}
+
+const MAX_BIBLE_VERSION_CACHE = 200;
+const MAX_TRANSLATE_PAYLOAD_BYTES = 60_000;
+
 async function startServer() {
   const app = express();
+  app.disable('x-powered-by');
   app.set('trust proxy', 1);
+  app.use((_req, res, next) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    res.setHeader('X-Permitted-Cross-Domain-Policies', 'none');
+    res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+    next();
+  });
   app.use(express.json({ limit: '4mb' }));
+
+  const adminAuthLimiter = createRateLimiter(
+    12,
+    15 * 60 * 1000,
+    'Too many administrator sign-in attempts. Please wait 15 minutes and try again.',
+  );
+  const translateLimiter = createRateLimiter(
+    45,
+    60 * 1000,
+    'Translation rate limit reached. Please wait a moment and try again.',
+  );
+  const ttsLimiter = createRateLimiter(
+    30,
+    60 * 1000,
+    'Voice narration rate limit reached. Please wait a moment and try again.',
+  );
+  const vulgateLimiter = createRateLimiter(
+    10,
+    60 * 1000,
+    'Latin Vulgate rendering rate limit reached. Please wait a moment and try again.',
+  );
+  const engagementLimiter = createRateLimiter(
+    30,
+    60 * 1000,
+    'Too many actions in a short time. Please wait a moment and try again.',
+  );
 
   // Health endpoint
   app.get('/api/health', (_req, res) => {
@@ -150,6 +242,11 @@ async function startServer() {
       }
       const apiKey = process.env.GEMINI_API_KEY;
       if (apiKey) {
+        let allowed = false;
+        vulgateLimiter(req, res, () => {
+          allowed = true;
+        });
+        if (!allowed) return;
         try {
           const ai = new GoogleGenAI({
             apiKey,
@@ -186,6 +283,10 @@ async function startServer() {
           }
 
           if (Array.isArray(parsed) && parsed.length === chapter.verses.length) {
+            if (bibleVersionCache.size >= MAX_BIBLE_VERSION_CACHE) {
+              const oldestKey = bibleVersionCache.keys().next().value;
+              if (oldestKey) bibleVersionCache.delete(oldestKey);
+            }
             bibleVersionCache.set(cacheKey, { verses: parsed });
             res.json({ ...chapter, verses: parsed, version });
             return;
@@ -294,6 +395,7 @@ async function startServer() {
       /^https?:\/\//i.test(url) ||
       UPLOADED_MEDIA_URL_RE.test(url) ||
       /^\/assets\/[a-zA-Z0-9._\-\/]+$/.test(url) ||
+      /^\/src\/assets\/[a-zA-Z0-9._\-\/]+$/.test(url) ||
       /^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(url)
     );
   }
@@ -313,7 +415,7 @@ async function startServer() {
     return /503|429|500|502|504|UNAVAILABLE|overloaded|high demand|RESOURCE_EXHAUSTED|DEADLINE_EXCEEDED|timed out/i.test(msg);
   }
 
-  app.post('/api/translate/content', async (req, res) => {
+  app.post('/api/translate/content', translateLimiter, async (req, res) => {
     const body = req.body || {};
     const targetLanguage = String(body.targetLanguage || 'en').trim();
     const sourceLanguage = String(body.sourceLanguage || 'en').trim();
@@ -323,6 +425,12 @@ async function startServer() {
 
     if (!payload || typeof payload !== 'object') {
       res.status(400).json({ error: 'Translation payload object is required.' });
+      return;
+    }
+
+    const serializedSize = Buffer.byteLength(JSON.stringify(payload), 'utf-8');
+    if (serializedSize > MAX_TRANSLATE_PAYLOAD_BYTES) {
+      res.status(413).json({ error: 'Translation content exceeds the maximum allowed size.' });
       return;
     }
 
@@ -534,7 +642,7 @@ async function startServer() {
     }
   };
 
-  app.post('/api/tts/speak', async (req, res) => {
+  app.post('/api/tts/speak', ttsLimiter, async (req, res) => {
     const body = req.body || {};
     const rawText = typeof body.text === 'string' ? body.text : '';
     const text = rawText.replace(/\s+/g, ' ').trim();
@@ -724,7 +832,11 @@ async function startServer() {
   app.get('/api/public/vault', (req, res) => {
     const vault = readVaultData();
     const isAdmin = verifyAdminSession(extractBearerToken(req)) !== null;
-    const articles = (vault.articles || []).filter((a) => a.published !== false || isAdmin);
+    const rawViewerId = String(req.headers['x-client-id'] || req.query.clientId || '');
+    const viewerClientId = rawViewerId.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 80);
+    const articles = (vault.articles || [])
+      .filter((a) => a.published !== false || isAdmin)
+      .map((a) => sanitizePublicArticle(a, viewerClientId, isAdmin));
     const triestItems = (vault.triestItems || []).filter((item) => item.published !== false || isAdmin);
     const galleryItems = (vault.galleryItems || []).filter((item) => item.published !== false || isAdmin);
     const magazineIssues = (vault.magazineIssues || []).filter((item) => item.published !== false || isAdmin);
@@ -755,7 +867,7 @@ async function startServer() {
     });
   });
 
-  app.post('/api/admin/auth/claim', (req, res) => {
+  app.post('/api/admin/auth/claim', adminAuthLimiter, (req, res) => {
     const { password } = req.body || {};
     const result = claimFirstAdminPassword(password);
     if (!result.ok) {
@@ -765,7 +877,7 @@ async function startServer() {
     res.json({ ok: true, token: result.token });
   });
 
-  app.post('/api/admin/auth/login', (req, res) => {
+  app.post('/api/admin/auth/login', adminAuthLimiter, (req, res) => {
     const { password } = req.body || {};
     const result = loginAdminPassword(password);
     if (!result.ok) {
@@ -775,7 +887,7 @@ async function startServer() {
     res.json({ ok: true, token: result.token });
   });
 
-  app.post('/api/admin/auth/reset', (req, res) => {
+  app.post('/api/admin/auth/reset', adminAuthLimiter, (req, res) => {
     const { newPassword, recoveryCode } = req.body || {};
     const token = extractBearerToken(req);
     const result = resetAdminPassword(newPassword, { currentToken: token, recoveryCode });
@@ -884,7 +996,7 @@ async function startServer() {
       return;
     }
     const vault = readVaultData();
-    const id = String(body.id || `evt_${Date.now()}`).replace(/[^a-zA-Z0-9_-]/g, '');
+    const id = String(body.id || '').replace(/[^a-zA-Z0-9_-]/g, '') || `evt_${Date.now()}`;
     const record = {
       id,
       dateKey: body.dateKey,
@@ -919,7 +1031,7 @@ async function startServer() {
       return;
     }
     const vault = readVaultData();
-    const id = String(body.id || `nov_${Date.now()}`).replace(/[^a-zA-Z0-9_-]/g, '');
+    const id = String(body.id || '').replace(/[^a-zA-Z0-9_-]/g, '') || `nov_${Date.now()}`;
     const record = {
       id,
       title: String(body.title).slice(0, 160),
@@ -953,7 +1065,7 @@ async function startServer() {
       return;
     }
     const vault = readVaultData();
-    const id = String(body.id || `pr_${Date.now()}`).replace(/[^a-zA-Z0-9_-]/g, '');
+    const id = String(body.id || '').replace(/[^a-zA-Z0-9_-]/g, '') || `pr_${Date.now()}`;
     const record = {
       id,
       title: String(body.title).slice(0, 160),
@@ -984,7 +1096,7 @@ async function startServer() {
       return;
     }
     const vault = readVaultData();
-    const id = String(body.id || `art_${Date.now()}`).replace(/[^a-zA-Z0-9_-]/g, '');
+    const id = String(body.id || '').replace(/[^a-zA-Z0-9_-]/g, '') || `art_${Date.now()}`;
     const existing = (vault.articles || []).find((a) => a.id === id);
     const now = new Date().toISOString();
     const record = {
@@ -1019,7 +1131,7 @@ async function startServer() {
   });
 
   // --- Public Reader Engagement Routes for Vault Articles ---
-  app.post('/api/articles/:id/like', (req, res) => {
+  app.post('/api/articles/:id/like', engagementLimiter, (req, res) => {
     const id = String(req.params.id || '');
     const clientId = String(req.body?.clientId || '').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 80);
     if (!clientId) {
@@ -1045,10 +1157,10 @@ async function startServer() {
     article.likesCount = article.likedByClientIds.length;
     article.updatedAt = new Date().toISOString();
     writeVaultData(vault);
-    res.json({ ok: true, liked, article });
+    res.json({ ok: true, liked, article: sanitizePublicArticle(article, clientId, false) });
   });
 
-  app.post('/api/articles/:id/comment', (req, res) => {
+  app.post('/api/articles/:id/comment', engagementLimiter, (req, res) => {
     const id = String(req.params.id || '');
     const clientId = String(req.body?.clientId || 'guest').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 80) || 'guest';
     const authorName = String(req.body?.authorName || '').trim().slice(0, 80);
@@ -1064,7 +1176,8 @@ async function startServer() {
       return;
     }
     const now = new Date().toISOString();
-    const comment = {
+    const deleteToken = crypto.randomBytes(24).toString('hex');
+    const storedComment = {
       id: `cmt_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
       articleId: id,
       ownerId: clientId,
@@ -1072,19 +1185,31 @@ async function startServer() {
       text,
       createdAt: now,
       updatedAt: now,
+      deleteTokenHash: hashDeleteToken(deleteToken),
     };
-    article.comments = [comment, ...(article.comments || [])].slice(0, 500);
+    article.comments = [storedComment, ...(article.comments || [])].slice(0, 500);
     article.commentsCount = article.comments.length;
     article.updatedAt = now;
     writeVaultData(vault);
-    res.json({ ok: true, comment, article });
+    const { deleteTokenHash: _omittedDeleteHash, ...publicComment } = storedComment;
+    void _omittedDeleteHash;
+    res.json({
+      ok: true,
+      comment: publicComment,
+      deleteToken,
+      article: sanitizePublicArticle(article, clientId, false),
+    });
   });
 
-  app.delete('/api/articles/:id/comment/:commentId', (req, res) => {
+  app.delete('/api/articles/:id/comment/:commentId', async (req, res) => {
     const id = String(req.params.id || '');
     const commentId = String(req.params.commentId || '');
-    const clientId = String(req.body?.clientId || req.query.clientId || '').replace(/[^a-zA-Z0-9_-]/g, '');
-    const isAdmin = verifyAdminSession(extractBearerToken(req)) !== null;
+    const vaultAdmin = verifyAdminSession(extractBearerToken(req)) !== null;
+    const rawDeleteToken = String(
+      req.headers['x-comment-delete-token'] || req.body?.deleteToken || '',
+    ).trim();
+    const fbTokenHeader = req.headers['x-firebase-id-token'];
+    const fbToken = typeof fbTokenHeader === 'string' ? fbTokenHeader.trim() : '';
 
     const vault = readVaultData();
     const article = (vault.articles || []).find((a) => a.id === id);
@@ -1097,7 +1222,31 @@ async function startServer() {
       res.status(404).json({ error: 'Comment not found.' });
       return;
     }
-    if (!isAdmin && target.ownerId !== clientId) {
+
+    let authorized = vaultAdmin;
+    let viewerClientId = '';
+    if (!authorized && rawDeleteToken && target.deleteTokenHash) {
+      const providedBuf = Buffer.from(hashDeleteToken(rawDeleteToken), 'hex');
+      const expectedBuf = Buffer.from(target.deleteTokenHash, 'hex');
+      if (providedBuf.length === expectedBuf.length && crypto.timingSafeEqual(providedBuf, expectedBuf)) {
+        authorized = true;
+        viewerClientId = target.ownerId;
+      }
+    }
+    if (!authorized && fbToken) {
+      const fbUser = await verifyFirebaseUserIdToken(fbToken);
+      if (fbUser) {
+        viewerClientId = fbUser.uid;
+        if (target.ownerId === fbUser.uid) {
+          authorized = true;
+        } else {
+          const fbAdmin = await verifyFirebaseAdminIdToken(fbToken);
+          if (fbAdmin) authorized = true;
+        }
+      }
+    }
+
+    if (!authorized) {
       res.status(403).json({ error: 'Only the comment author or an administrator may delete this comment.' });
       return;
     }
@@ -1105,11 +1254,13 @@ async function startServer() {
     article.commentsCount = article.comments.length;
     article.updatedAt = new Date().toISOString();
     writeVaultData(vault);
-    res.json({ ok: true, article });
+    res.json({ ok: true, article: sanitizePublicArticle(article, viewerClientId, vaultAdmin) });
   });
 
-  app.post('/api/articles/:id/share', (req, res) => {
+  app.post('/api/articles/:id/share', engagementLimiter, (req, res) => {
     const id = String(req.params.id || '');
+    const rawViewerId = String(req.headers['x-client-id'] || req.body?.clientId || '');
+    const viewerClientId = rawViewerId.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 80);
     const vault = readVaultData();
     const article = (vault.articles || []).find((a) => a.id === id && a.published !== false);
     if (!article) {
@@ -1119,7 +1270,7 @@ async function startServer() {
     article.sharesCount = (article.sharesCount || 0) + 1;
     article.updatedAt = new Date().toISOString();
     writeVaultData(vault);
-    res.json({ ok: true, article });
+    res.json({ ok: true, article: sanitizePublicArticle(article, viewerClientId, false) });
   });
 
   // --- Protected Admin Fr. Triest (Writings, Biography, Prayers) CRUD ---
@@ -1133,7 +1284,7 @@ async function startServer() {
       return;
     }
     const vault = readVaultData();
-    const id = String(body.id || `triest_${Date.now()}`).replace(/[^a-zA-Z0-9_-]/g, '');
+    const id = String(body.id || '').replace(/[^a-zA-Z0-9_-]/g, '') || `triest_${Date.now()}`;
     const existing = (vault.triestItems || []).find((i) => i.id === id);
     const now = new Date().toISOString();
     const record = {
@@ -1174,7 +1325,7 @@ async function startServer() {
       return;
     }
     const vault = readVaultData();
-    const id = String(body.id || `gal_${Date.now()}`).replace(/[^a-zA-Z0-9_-]/g, '');
+    const id = String(body.id || '').replace(/[^a-zA-Z0-9_-]/g, '') || `gal_${Date.now()}`;
     const existing = (vault.galleryItems || []).find((i) => i.id === id);
     const now = new Date().toISOString();
     const record = {
@@ -1216,7 +1367,7 @@ async function startServer() {
       return;
     }
     const vault = readVaultData();
-    const id = String(body.id || `mag_${Date.now()}`).replace(/[^a-zA-Z0-9_-]/g, '');
+    const id = String(body.id || '').replace(/[^a-zA-Z0-9_-]/g, '') || `mag_${Date.now()}`;
     const existing = (vault.magazineIssues || []).find((i) => i.id === id);
     const now = new Date().toISOString();
     const record = {
@@ -1253,21 +1404,98 @@ async function startServer() {
 
   app.post('/api/admin/restore', requireAdminMiddleware, (req, res) => {
     const incomingVault = req.body?.vault;
-    if (!incomingVault || typeof incomingVault !== 'object') {
+    if (!incomingVault || typeof incomingVault !== 'object' || Array.isArray(incomingVault)) {
       res.status(400).json({ error: 'Invalid backup payload.' });
       return;
     }
+
+    const isSafeBrandingDataUrl = (val: unknown): val is string =>
+      typeof val === 'string' &&
+      (val === '' ||
+        (/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(val) && val.length <= 250000));
+
+    let safeBranding: ReturnType<typeof readVaultData>['branding'] | undefined;
+    if (incomingVault.branding && typeof incomingVault.branding === 'object') {
+      const b = incomingVault.branding as Record<string, unknown>;
+      if (!isSafeBrandingDataUrl(b.logoDataUrl ?? '') || !isSafeBrandingDataUrl(b.headerBgDataUrl ?? '')) {
+        res.status(400).json({ error: 'Backup contains an invalid branding image.' });
+        return;
+      }
+      const rawOffsetY = Number(b.headerBgOffsetY);
+      safeBranding = {
+        brandName: String(b.brandName || 'Spiritual Reflections').slice(0, 60),
+        logoDataUrl: typeof b.logoDataUrl === 'string' ? b.logoDataUrl : '',
+        logoScale: Math.min(3, Math.max(0.3, Number(b.logoScale || 1) || 1)),
+        logoOffsetX: Math.min(200, Math.max(-200, Number(b.logoOffsetX || 0) || 0)),
+        logoOffsetY: Math.min(200, Math.max(-200, Number(b.logoOffsetY || 0) || 0)),
+        logoShape: ['circle', 'rounded', 'free'].includes(String(b.logoShape))
+          ? (b.logoShape as 'circle' | 'rounded' | 'free')
+          : 'circle',
+        accentColor: ['champagne', 'silver', 'crimson', 'emerald', 'violet', 'azure', 'rose', 'custom'].includes(
+          String(b.accentColor),
+        )
+          ? (b.accentColor as 'champagne' | 'silver' | 'crimson' | 'emerald' | 'violet' | 'azure' | 'rose' | 'custom')
+          : 'champagne',
+        dailyQuote: typeof b.dailyQuote === 'string' ? b.dailyQuote.trim().slice(0, 400) : '',
+        headerBgDataUrl: typeof b.headerBgDataUrl === 'string' ? b.headerBgDataUrl : '',
+        headerBgOffsetY: Number.isFinite(rawOffsetY) ? Math.min(100, Math.max(0, Math.round(rawOffsetY))) : 38,
+        updatedAt: typeof b.updatedAt === 'string' ? b.updatedAt : new Date().toISOString(),
+      };
+    }
+
+    const safeDailyContent =
+      incomingVault.dailyContent &&
+      typeof incomingVault.dailyContent === 'object' &&
+      !Array.isArray(incomingVault.dailyContent)
+        ? (incomingVault.dailyContent as Record<string, Record<string, unknown>>)
+        : {};
+
+    const safeGalleryItems = Array.isArray(incomingVault.galleryItems)
+      ? incomingVault.galleryItems
+          .slice(0, 500)
+          .filter(
+            (i: unknown): i is Record<string, unknown> =>
+              Boolean(i && typeof i === 'object' && isSafeMediaUrl(String((i as Record<string, unknown>).imageUrl || ''))),
+          )
+      : [];
+
+    const safeMagazineIssues = Array.isArray(incomingVault.magazineIssues)
+      ? incomingVault.magazineIssues
+          .slice(0, 200)
+          .filter(
+            (i: unknown): i is Record<string, unknown> =>
+              Boolean(
+                i &&
+                  typeof i === 'object' &&
+                  isSafeMediaUrl(String((i as Record<string, unknown>).coverImageUrl || '')),
+              ),
+          )
+      : [];
+
+    const safeMediaItems = Array.isArray(incomingVault.mediaItems)
+      ? incomingVault.mediaItems
+          .slice(0, 500)
+          .filter((i: unknown): i is Record<string, unknown> => {
+            if (!i || typeof i !== 'object') return false;
+            const rec = i as Record<string, unknown>;
+            return (
+              isSafeMediaUrl(String(rec.mediaUrl || '')) &&
+              isSafeMediaUrl(String(rec.thumbnailUrl || ''))
+            );
+          })
+      : [];
+
     writeVaultData({
-      branding: incomingVault.branding,
-      dailyContent: incomingVault.dailyContent || {},
-      officialEvents: Array.isArray(incomingVault.officialEvents) ? incomingVault.officialEvents : [],
-      customNovenas: Array.isArray(incomingVault.customNovenas) ? incomingVault.customNovenas : [],
-      customPrayers: Array.isArray(incomingVault.customPrayers) ? incomingVault.customPrayers : [],
-      articles: Array.isArray(incomingVault.articles) ? incomingVault.articles : [],
-      triestItems: Array.isArray(incomingVault.triestItems) ? incomingVault.triestItems : [],
-      galleryItems: Array.isArray(incomingVault.galleryItems) ? incomingVault.galleryItems : [],
-      magazineIssues: Array.isArray(incomingVault.magazineIssues) ? incomingVault.magazineIssues : [],
-      mediaItems: Array.isArray(incomingVault.mediaItems) ? incomingVault.mediaItems : [],
+      branding: safeBranding,
+      dailyContent: safeDailyContent,
+      officialEvents: Array.isArray(incomingVault.officialEvents) ? incomingVault.officialEvents.slice(0, 500) : [],
+      customNovenas: Array.isArray(incomingVault.customNovenas) ? incomingVault.customNovenas.slice(0, 200) : [],
+      customPrayers: Array.isArray(incomingVault.customPrayers) ? incomingVault.customPrayers.slice(0, 500) : [],
+      articles: Array.isArray(incomingVault.articles) ? incomingVault.articles.slice(0, 500) : [],
+      triestItems: Array.isArray(incomingVault.triestItems) ? incomingVault.triestItems.slice(0, 500) : [],
+      galleryItems: safeGalleryItems as unknown as ReturnType<typeof readVaultData>['galleryItems'],
+      magazineIssues: safeMagazineIssues as unknown as ReturnType<typeof readVaultData>['magazineIssues'],
+      mediaItems: safeMediaItems as unknown as ReturnType<typeof readVaultData>['mediaItems'],
     });
     res.json({ ok: true });
   });
@@ -1460,7 +1688,8 @@ async function startServer() {
       return;
     }
     const vault = readVaultData();
-    const id = String(body.id || `med_${Date.now()}`).replace(/[^a-zA-Z0-9_-]/g, '');
+    const cleanedId = String(body.id || '').replace(/[^a-zA-Z0-9_-]/g, '');
+    const id = cleanedId || `med_${Date.now()}`;
     const existing = (vault.mediaItems || []).find((m) => m.id === id);
     const now = new Date().toISOString();
     const record = {
@@ -1510,7 +1739,11 @@ async function startServer() {
   } else {
     const distDir = path.resolve(process.cwd(), 'dist');
     app.use(express.static(distDir));
-    app.get('*', (_req, res) => {
+    app.get('*', (req, res) => {
+      if (req.path.startsWith('/api/')) {
+        res.status(404).json({ error: 'API endpoint not found.' });
+        return;
+      }
       const indexFile = path.join(distDir, 'index.html');
       if (fs.existsSync(indexFile)) {
         res.sendFile(indexFile);
@@ -1527,9 +1760,12 @@ async function startServer() {
       return;
     }
     const status = typeof err?.status === 'number' && err.status >= 400 && err.status < 600 ? err.status : 500;
-    const message = err?.type === 'entity.parse.failed'
-      ? 'Invalid JSON request payload.'
-      : err?.message || 'Internal server error.';
+    const message =
+      err?.type === 'entity.parse.failed'
+        ? 'Invalid JSON request payload.'
+        : status >= 500 && isProduction
+          ? 'Internal server error.'
+          : err?.message || 'Internal server error.';
     if (req.path.startsWith('/api/')) {
       res.status(status).json({ error: message });
       return;

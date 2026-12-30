@@ -304,14 +304,14 @@ export const BibleLibrary: React.FC<BibleLibraryProps> = ({
   const history = notes.filter((n) => n.kind === 'history');
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-2.5">
       {/* Top Search & Tabs */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-1.5">
           <button
             type="button"
             onClick={() => setActiveTab('reader')}
-            className={`px-3.5 py-2 rounded-xl text-xs font-semibold cursor-pointer whitespace-nowrap ${
+            className={`px-3 py-1.5 rounded-xl text-xs font-semibold cursor-pointer whitespace-nowrap ${
               activeTab === 'reader'
                 ? 'btn-theme-active'
                 : 'btn-theme-glass text-slate-600 dark:text-slate-300'
@@ -322,7 +322,7 @@ export const BibleLibrary: React.FC<BibleLibraryProps> = ({
           <button
             type="button"
             onClick={() => setActiveTab('search')}
-            className={`px-3.5 py-2 rounded-xl text-xs font-semibold cursor-pointer whitespace-nowrap ${
+            className={`px-3 py-1.5 rounded-xl text-xs font-semibold cursor-pointer whitespace-nowrap ${
               activeTab === 'search'
                 ? 'btn-theme-active'
                 : 'btn-theme-glass text-slate-600 dark:text-slate-300'
@@ -333,7 +333,7 @@ export const BibleLibrary: React.FC<BibleLibraryProps> = ({
           <button
             type="button"
             onClick={() => setActiveTab('saved')}
-            className={`px-3.5 py-2 rounded-xl text-xs font-semibold cursor-pointer whitespace-nowrap ${
+            className={`px-3 py-1.5 rounded-xl text-xs font-semibold cursor-pointer whitespace-nowrap ${
               activeTab === 'saved'
                 ? 'btn-theme-active'
                 : 'btn-theme-glass text-slate-600 dark:text-slate-300'
@@ -343,20 +343,20 @@ export const BibleLibrary: React.FC<BibleLibraryProps> = ({
           </button>
         </div>
 
-        <form onSubmit={handleKeywordSearch} className="flex items-center gap-2 flex-1 max-w-md">
+        <form onSubmit={handleKeywordSearch} className="flex items-center gap-1.5 flex-1 max-w-md">
           <div className="relative flex-1">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={keyword}
               onChange={(e) => setKeyword(e.target.value)}
               placeholder={ui.bible.searchPlaceholder}
-              className="w-full h-10 pl-9 pr-3 rounded-xl border border-slate-900/10 dark:border-white/15 bg-white/75 dark:bg-slate-950/75 text-sm focus:outline-none focus:ring-2 focus:ring-[rgba(var(--accent-rgb),0.45)]"
+              className="w-full h-8 pl-8 pr-3 rounded-xl border border-slate-900/10 dark:border-white/15 bg-white/75 dark:bg-slate-950/75 text-xs focus:outline-none focus:ring-2 focus:ring-[rgba(var(--accent-rgb),0.45)]"
             />
           </div>
           <button
             type="submit"
-            className="btn-theme-solid h-10 px-4 rounded-xl text-xs font-semibold cursor-pointer whitespace-nowrap"
+            className="btn-theme-solid h-8 px-3.5 rounded-xl text-xs font-semibold cursor-pointer whitespace-nowrap"
           >
             {ui.common.search}
           </button>
@@ -425,25 +425,25 @@ export const BibleLibrary: React.FC<BibleLibraryProps> = ({
           </div>
 
           {/* Right Chapter Reader */}
-          <div className="lg:col-span-8 rounded-2xl border border-slate-900/10 dark:border-white/10 bg-white/70 dark:bg-white/[0.035] p-5 space-y-4">
+          <div className="lg:col-span-8 rounded-2xl border border-slate-900/10 dark:border-white/10 bg-white/70 dark:bg-white/[0.035] p-3.5 sm:p-4 space-y-3">
             {currentBook && (
               <>
-                <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-900/10 dark:border-white/10">
+                <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-900/10 dark:border-white/10">
                   <div>
-                    <div className="text-[11px] uppercase tracking-wider text-amber-700 dark:text-amber-200/80">
+                    <div className="text-[10.5px] uppercase tracking-wider text-amber-700 dark:text-amber-200/80">
                       {activeVersionMeta.name} · {displayCategory}
                     </div>
-                    <h3 className="font-display text-2xl sm:text-3xl font-semibold text-slate-900 dark:text-amber-50">
+                    <h3 className="font-display text-xl sm:text-2xl font-semibold text-slate-900 dark:text-amber-50 leading-tight">
                       {displayBookName} · {ui.bible.chapter} {selectedChapter}
                     </h3>
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-1.5">
                     <select
                       aria-label="Bible version"
                       value={activeVersion}
                       onChange={(e) => handleVersionChange(e.target.value as BibleVersionId)}
-                      className="h-9 px-2.5 rounded-xl border border-amber-300/40 bg-white dark:bg-slate-900 text-xs font-semibold text-slate-800 dark:text-amber-100"
+                      className="h-8 px-2 rounded-xl border border-amber-300/40 bg-white dark:bg-slate-900 text-xs font-semibold text-slate-800 dark:text-amber-100"
                     >
                       {BIBLE_VERSION_OPTIONS.map((ver) => (
                         <option key={ver.id} value={ver.id}>
@@ -456,7 +456,7 @@ export const BibleLibrary: React.FC<BibleLibraryProps> = ({
                       disabled={selectedChapter <= 1}
                       onClick={() => openChapter(currentBook.id, selectedChapter - 1)}
                       aria-label="Previous chapter"
-                      className="btn-theme-glass w-9 h-9 rounded-xl flex items-center justify-center disabled:opacity-40 cursor-pointer"
+                      className="btn-theme-glass w-8 h-8 rounded-xl flex items-center justify-center disabled:opacity-40 cursor-pointer"
                     >
                       <ChevronLeft className="w-4 h-4" />
                     </button>
@@ -464,7 +464,7 @@ export const BibleLibrary: React.FC<BibleLibraryProps> = ({
                       aria-label="Select chapter"
                       value={selectedChapter}
                       onChange={(e) => openChapter(currentBook.id, Number(e.target.value))}
-                      className="h-9 px-2.5 rounded-xl border border-slate-900/10 dark:border-white/15 bg-white dark:bg-slate-900 text-xs font-mono-tabular"
+                      className="h-8 px-2 rounded-xl border border-slate-900/10 dark:border-white/15 bg-white dark:bg-slate-900 text-xs font-mono-tabular"
                     >
                       {Array.from({ length: currentBook.chaptersCount }).map((_, idx) => (
                         <option key={idx + 1} value={idx + 1}>

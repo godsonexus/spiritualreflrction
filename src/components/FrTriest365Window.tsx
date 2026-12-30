@@ -17,6 +17,7 @@ import { DEFAULT_FR_TRIEST_PHOTO } from './LogoEmblem';
 interface FrTriest365WindowProps {
   dateKey: string;
   todayDateKey: string;
+  weekStartsMonday?: boolean;
 }
 
 type TriestLanguage = 'nl' | 'en' | 'fr' | 'it' | 'sw';
@@ -148,9 +149,13 @@ function formatDateLabel(dateKey: string, language: TriestLanguage): string {
   return language === 'en' ? `${monthName} ${day}` : `${day} ${monthName}`;
 }
 
+const WEEKDAYS_SUN = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const;
+const WEEKDAYS_MON = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] as const;
+
 export const FrTriest365Window: React.FC<FrTriest365WindowProps> = ({
   dateKey,
   todayDateKey,
+  weekStartsMonday = false,
 }) => {
   const [activeDateKey, setActiveDateKey] = useState<string>(dateKey);
   const [selectedLang, setSelectedLang] = useState<TriestLanguage>('nl');
@@ -158,10 +163,28 @@ export const FrTriest365Window: React.FC<FrTriest365WindowProps> = ({
   const [copied, setCopied] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
+  const [viewYear, setViewYear] = useState<number>(() => {
+    const [y] = dateKey.split('-').map(Number);
+    return y || new Date().getFullYear();
+  });
+  const [viewMonth, setViewMonth] = useState<number>(() => {
+    const [, m] = dateKey.split('-').map(Number);
+    return m || new Date().getMonth() + 1;
+  });
+
   // Follow app date changes (including midnight rollover)
   useEffect(() => {
     setActiveDateKey(dateKey);
   }, [dateKey]);
+
+  // Keep mini-calendar month/year synced when user steps days or picks a date
+  useEffect(() => {
+    const [y, m] = activeDateKey.split('-').map(Number);
+    if (y && m) {
+      setViewYear(y);
+      setViewMonth(m);
+    }
+  }, [activeDateKey]);
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -240,29 +263,50 @@ export const FrTriest365Window: React.FC<FrTriest365WindowProps> = ({
     }
   };
 
+  const weekdayLabels = weekStartsMonday ? WEEKDAYS_MON : WEEKDAYS_SUN;
+  const daysInMonth = new Date(viewYear, viewMonth, 0).getDate();
+  const firstDayOfWeek = new Date(viewYear, viewMonth - 1, 1).getDay();
+  const leadingEmptySlots = weekStartsMonday ? (firstDayOfWeek + 6) % 7 : firstDayOfWeek;
+  const monthDays = Array.from({ length: daysInMonth }, (_, i) => {
+    const day = i + 1;
+    const key = `${viewYear}-${String(viewMonth).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+    return { day, dateKey: key };
+  });
+
+  const handlePrevMonth = () => {
+    if (viewMonth === 1) {
+      setViewYear((y) => Math.max(1900, y - 1));
+      setViewMonth(12);
+    } else {
+      setViewMonth((m) => m - 1);
+    }
+  };
+
+  const handleNextMonth = () => {
+    if (viewMonth === 12) {
+      setViewYear((y) => Math.min(2100, y + 1));
+      setViewMonth(1);
+    } else {
+      setViewMonth((m) => m + 1);
+    }
+  };
+
   return (
-    <div className="flex flex-col gap-4 h-full min-h-[340px]">
-      {/* Top Toolbar: Date heading, Day stepper, Date picker, Language switcher */}
-      <div className="relative z-20 flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-900/10 dark:border-white/10">
-        <div className="min-w-0">
-          <div className="flex items-center gap-2">
-            <h3 className="font-display text-2xl sm:text-[26px] font-medium leading-tight tracking-tight text-neutral-900 dark:text-stone-100">
-              Fr Triest Daily words
-            </h3>
-          </div>
-          <div className="mt-1 flex flex-wrap items-center gap-1.5 font-sans text-[12px] text-stone-600 dark:text-stone-300/80 tabular-nums">
-            <span>{formattedDate}</span>
-            <span aria-hidden="true">·</span>
-            <span>day {dayNumber} of 365</span>
-            <span aria-hidden="true">·</span>
-            <span>{activeLang.label}</span>
-            {selectedLang === 'nl' && (
-              <>
-                <span aria-hidden="true">·</span>
-                <span>original</span>
-              </>
-            )}
-          </div>
+    <div className="flex flex-col gap-2 h-full min-h-[300px]">
+      {/* Top Toolbar: Date metadata, Day stepper, Date picker, Language switcher */}
+      <div className="relative z-20 flex flex-wrap items-center justify-between gap-2 pb-1.5 border-b border-slate-900/10 dark:border-white/10">
+        <div className="min-w-0 flex flex-wrap items-center gap-1.5 font-sans text-[11.5px] text-stone-600 dark:text-stone-300/80 tabular-nums">
+          <span>{formattedDate}</span>
+          <span aria-hidden="true">·</span>
+          <span>day {dayNumber} of 365</span>
+          <span aria-hidden="true">·</span>
+          <span>{activeLang.label}</span>
+          {selectedLang === 'nl' && (
+            <>
+              <span aria-hidden="true">·</span>
+              <span>original</span>
+            </>
+          )}
         </div>
 
         <div className="flex items-center gap-1.5 shrink-0">
@@ -321,20 +365,21 @@ export const FrTriest365Window: React.FC<FrTriest365WindowProps> = ({
               aria-haspopup="listbox"
               aria-expanded={menuOpen}
               aria-label="choose quote language"
-              className="triest-lang-glow inline-flex items-center gap-1.5 rounded-full h-8 px-3 font-sans text-[12px] font-medium leading-none text-neutral-800 dark:text-stone-100 whitespace-nowrap shrink-0 cursor-pointer"
+              data-flag={selectedLang}
+              className="triest-lang-glow triest-lang-btn-365 relative inline-flex items-center gap-1 rounded-full h-7 px-2 sm:px-2.5 font-sans text-[11px] font-medium leading-none text-neutral-800 dark:text-stone-100 whitespace-nowrap shrink-0 cursor-pointer"
             >
               <span
                 className="pointer-events-none absolute inset-0 overflow-hidden rounded-full triest-lang-sheen"
                 aria-hidden="true"
               />
               {loading ? (
-                <Loader2 className="relative z-10 h-3.5 w-3.5 animate-spin opacity-80" aria-hidden="true" />
+                <Loader2 className="relative z-10 h-3 w-3 animate-spin opacity-80" aria-hidden="true" />
               ) : (
-                <LanguageFlag code={selectedLang} className="relative z-10 w-4 h-[11px]" />
+                <LanguageFlag code={selectedLang} className="relative z-10 w-3.5 h-[10px]" />
               )}
               <span className="relative z-10">{activeLang.short}</span>
               <ChevronDown
-                className={`relative z-10 h-3 w-3 opacity-70 transition-transform duration-200 ease-out ${menuOpen ? 'rotate-180' : ''}`}
+                className={`relative z-10 h-2.5 w-2.5 opacity-70 transition-transform duration-200 ease-out ${menuOpen ? 'rotate-180' : ''}`}
                 aria-hidden="true"
               />
             </button>
@@ -380,84 +425,206 @@ export const FrTriest365Window: React.FC<FrTriest365WindowProps> = ({
         </div>
       </div>
 
-      {/* Main Glass Reading Surface */}
-      <div className="triest-inner-glass relative flex-1 min-h-[200px] flex flex-col rounded-[20px] overflow-hidden">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 z-0 flex items-center justify-end overflow-hidden rounded-[inherit] p-2"
+      {/* Main Glass Reading Surface (Mini-calendar left + Fr. Triest words squeezed neatly right) */}
+      <div className="triest-inner-glass relative flex-1 min-h-[260px] flex flex-col md:flex-row rounded-[20px] overflow-hidden">
+        {/* Left: Compact fitting calendar matching MonthlyCalendar style */}
+        <aside
+          aria-label="Select day for Fr. Triest daily words"
+          className="shrink-0 w-full md:w-[272px] p-3 border-b md:border-b-0 md:border-r border-slate-900/10 dark:border-white/10 bg-white/25 dark:bg-white/[0.02] flex flex-col gap-2"
         >
-          <img
-            src={DEFAULT_FR_TRIEST_PHOTO}
-            alt=""
-            referrerPolicy="no-referrer"
-            className="h-full w-auto max-w-[65%] object-contain object-right opacity-[0.18] dark:opacity-[0.2] saturate-[0.82] select-none"
-            style={{
-              WebkitMaskImage:
-                'linear-gradient(to left, rgba(0,0,0,0.96) 0%, rgba(0,0,0,0.7) 48%, rgba(0,0,0,0.16) 80%, rgba(0,0,0,0) 100%)',
-              maskImage:
-                'linear-gradient(to left, rgba(0,0,0,0.96) 0%, rgba(0,0,0,0.7) 48%, rgba(0,0,0,0.16) 80%, rgba(0,0,0,0) 100%)',
-            }}
-          />
-        </div>
-        <div className="relative z-10 flex-1 overflow-y-auto overscroll-contain p-4 sm:p-5">
-          {loading && (
-            <div
-              role="status"
-              aria-live="polite"
-              className="mb-3 inline-flex items-center gap-1.5 font-sans text-[12px] text-stone-500 dark:text-stone-400"
+          {/* Compact Month & Year Navigator */}
+          <div className="flex items-center justify-between gap-1">
+            <button
+              type="button"
+              onClick={handlePrevMonth}
+              aria-label="Previous month"
+              className="btn-theme-glass w-7 h-7 rounded-lg flex items-center justify-center cursor-pointer shrink-0"
             >
-              <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-              <span>translating to {activeLang.label}...</span>
-            </div>
-          )}
+              <ChevronLeft className="w-3.5 h-3.5" />
+            </button>
 
-          {showDutchFallbackNotice && (
-            <div
-              role="alert"
-              className="mb-4 rounded-xl border border-amber-500/25 bg-amber-50/80 px-3.5 py-2.5 font-sans text-[12px] leading-snug text-amber-900 dark:border-amber-400/20 dark:bg-amber-950/40 dark:text-amber-200"
-            >
-              <p>could not translate right now. original dutch shown below.</p>
-              <div className="mt-1.5 flex items-center gap-3">
+            <div className="flex items-center gap-1 min-w-0">
+              <select
+                aria-label="Select month"
+                value={viewMonth}
+                onChange={(e) => setViewMonth(Number(e.target.value))}
+                className="h-7 px-1.5 rounded-lg border border-slate-900/10 dark:border-white/15 bg-white/70 dark:bg-slate-900/80 text-[11px] font-medium capitalize text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-amber-300/40 max-w-[96px]"
+              >
+                {MONTH_NAMES[selectedLang].map((name, index) => (
+                  <option key={index + 1} value={index + 1} className="capitalize">
+                    {name}
+                  </option>
+                ))}
+              </select>
+
+              <div className="flex items-center rounded-lg border border-slate-900/10 dark:border-white/15 bg-white/70 dark:bg-slate-900/80 h-7 overflow-hidden shrink-0">
                 <button
                   type="button"
-                  onClick={retry}
-                  className="font-medium underline underline-offset-2 hover:opacity-80 cursor-pointer"
+                  onClick={() => setViewYear((y) => Math.max(1900, y - 1))}
+                  aria-label="Previous year"
+                  className="px-1.5 h-full hover:bg-slate-900/5 dark:hover:bg-white/10 text-[11px] font-medium cursor-pointer"
                 >
-                  retry
+                  -
                 </button>
+                <span className="px-1 font-mono-tabular text-[11px] font-semibold text-slate-900 dark:text-amber-100">
+                  {viewYear}
+                </span>
                 <button
                   type="button"
-                  onClick={() => setSelectedLang('nl')}
-                  className="font-normal underline underline-offset-2 opacity-80 hover:opacity-100 cursor-pointer"
+                  onClick={() => setViewYear((y) => Math.min(2100, y + 1))}
+                  aria-label="Next year"
+                  className="px-1.5 h-full hover:bg-slate-900/5 dark:hover:bg-white/10 text-[11px] font-medium cursor-pointer"
                 >
-                  show dutch
+                  +
                 </button>
               </div>
             </div>
-          )}
 
+            <button
+              type="button"
+              onClick={handleNextMonth}
+              aria-label="Next month"
+              className="btn-theme-glass w-7 h-7 rounded-lg flex items-center justify-center cursor-pointer shrink-0"
+            >
+              <ChevronRight className="w-3.5 h-3.5" />
+            </button>
+          </div>
+
+          {/* Weekday Labels */}
+          <div className="grid grid-cols-7 gap-1 text-center">
+            {weekdayLabels.map((label) => (
+              <div
+                key={label}
+                className="text-[9.5px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 py-0.5"
+              >
+                {label.slice(0, 2)}
+              </div>
+            ))}
+          </div>
+
+          {/* Inner Panel Surrounding Month Dates */}
+          <div className="rounded-xl p-1.5 border border-[rgba(var(--accent-rgb),0.28)] dark:border-[rgba(var(--accent-rgb),0.32)] bg-white/30 dark:bg-white/[0.02] shadow-[inset_0_1px_0_rgba(255,255,255,0.65)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]">
+            <div className="grid grid-cols-7 gap-1">
+              {Array.from({ length: leadingEmptySlots }).map((_, idx) => (
+                <div key={`empty-${idx}`} className="h-7" aria-hidden="true" />
+              ))}
+              {monthDays.map((d) => {
+                const isSelected = d.dateKey === activeDateKey;
+                const isTodayCell = d.dateKey === todayDateKey;
+                return (
+                  <button
+                    key={d.dateKey}
+                    type="button"
+                    onClick={() => setActiveDateKey(d.dateKey)}
+                    aria-label={`Read words for ${d.dateKey}`}
+                    aria-pressed={isSelected}
+                    className={`h-7 rounded-lg font-mono-tabular text-[11.5px] font-medium flex items-center justify-center transition-all cursor-pointer ${
+                      isSelected
+                        ? 'btn-theme-active font-bold text-slate-900 dark:text-amber-50'
+                        : isTodayCell
+                          ? 'border border-[rgba(var(--accent-rgb),0.6)] bg-[rgba(var(--accent-rgb),0.14)] text-slate-900 dark:text-amber-100 hover:bg-[rgba(var(--accent-rgb),0.24)]'
+                          : 'text-slate-700 dark:text-stone-200 hover:bg-slate-900/5 dark:hover:bg-white/10'
+                    }`}
+                  >
+                    {d.day}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Mini-calendar Footer Row */}
+          <div className="mt-auto pt-1 flex items-center justify-between gap-2 text-[10.5px] text-stone-600 dark:text-stone-400">
+            <span className="font-mono-tabular">Day {dayNumber} / 365</span>
+            <button
+              type="button"
+              onClick={() => setActiveDateKey(todayDateKey)}
+              className="btn-theme-primary h-6 px-2 rounded-md text-[10px] font-semibold cursor-pointer whitespace-nowrap"
+            >
+              Today
+            </button>
+          </div>
+        </aside>
+
+        {/* Right: Fr. Triest Daily Words (squeezed cleanly to fit inside panel) */}
+        <div className="relative flex-1 min-w-0 min-h-[200px] flex flex-col overflow-hidden">
           <div
-            key={`${result.key}-${showDutchFallbackNotice ? 'nl-fb' : selectedLang}`}
-            className={`triest-quote-swap max-w-prose mx-auto transition-opacity duration-200 ${loading ? 'opacity-45' : 'opacity-100'}`}
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 z-0 flex items-center justify-end overflow-hidden p-2"
           >
-            <span
-              aria-hidden="true"
-              className="block font-display text-[30px] leading-[0.75] accent-text opacity-40 select-none mb-1"
-            >
-              “
-            </span>
-            <blockquote
-              lang={showDutchFallbackNotice ? 'nl' : selectedLang}
-              className="font-scripture text-[15px] sm:text-[16px] font-normal leading-[1.6] text-neutral-900 dark:text-stone-50 whitespace-pre-line"
-            >
-              {displayText}
-            </blockquote>
-
-            {displayRef && (
-              <p className="mt-3 text-right font-scripture text-[13px] italic font-normal leading-snug accent-text">
-                {displayRef}
-              </p>
+            <img
+              src={DEFAULT_FR_TRIEST_PHOTO}
+              alt=""
+              referrerPolicy="no-referrer"
+              className="h-full w-auto max-w-[65%] object-contain object-right opacity-[0.18] dark:opacity-[0.2] saturate-[0.82] select-none"
+              style={{
+                WebkitMaskImage:
+                  'linear-gradient(to left, rgba(0,0,0,0.96) 0%, rgba(0,0,0,0.7) 48%, rgba(0,0,0,0.16) 80%, rgba(0,0,0,0) 100%)',
+                maskImage:
+                  'linear-gradient(to left, rgba(0,0,0,0.96) 0%, rgba(0,0,0,0.7) 48%, rgba(0,0,0,0.16) 80%, rgba(0,0,0,0) 100%)',
+              }}
+            />
+          </div>
+          <div className="relative z-10 flex-1 overflow-y-auto overscroll-contain p-4">
+            {loading && (
+              <div
+                role="status"
+                aria-live="polite"
+                className="mb-3 inline-flex items-center gap-1.5 font-sans text-[12px] text-stone-500 dark:text-stone-400"
+              >
+                <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                <span>translating to {activeLang.label}...</span>
+              </div>
             )}
+
+            {showDutchFallbackNotice && (
+              <div
+                role="alert"
+                className="mb-4 rounded-xl border border-amber-500/25 bg-amber-50/80 px-3.5 py-2.5 font-sans text-[12px] leading-snug text-amber-900 dark:border-amber-400/20 dark:bg-amber-950/40 dark:text-amber-200"
+              >
+                <p>could not translate right now. original dutch shown below.</p>
+                <div className="mt-1.5 flex items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={retry}
+                    className="font-medium underline underline-offset-2 hover:opacity-80 cursor-pointer"
+                  >
+                    retry
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedLang('nl')}
+                    className="font-normal underline underline-offset-2 opacity-80 hover:opacity-100 cursor-pointer"
+                  >
+                    show dutch
+                  </button>
+                </div>
+              </div>
+            )}
+
+            <div
+              key={`${result.key}-${showDutchFallbackNotice ? 'nl-fb' : selectedLang}`}
+              className={`triest-quote-swap transition-opacity duration-200 ${loading ? 'opacity-45' : 'opacity-100'}`}
+            >
+              <span
+                aria-hidden="true"
+                className="block font-display text-[28px] leading-[0.75] accent-text opacity-40 select-none mb-1"
+              >
+                “
+              </span>
+              <blockquote
+                lang={showDutchFallbackNotice ? 'nl' : selectedLang}
+                className="font-scripture text-[14.5px] sm:text-[15.5px] font-normal leading-[1.58] text-neutral-900 dark:text-stone-50 whitespace-pre-line"
+              >
+                {displayText}
+              </blockquote>
+
+              {displayRef && (
+                <p className="mt-3 text-right font-scripture text-[12.5px] italic font-normal leading-snug accent-text">
+                  {displayRef}
+                </p>
+              )}
+            </div>
           </div>
         </div>
       </div>

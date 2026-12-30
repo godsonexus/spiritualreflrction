@@ -224,15 +224,15 @@ export const PrayersCenter: React.FC<PrayersCenterProps> = ({
   };
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-3">
       {/* Header & Tabs */}
-      <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-900/10 dark:border-white/10">
+      <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-900/10 dark:border-white/10">
         <div>
-          <h2 className="font-display text-2xl font-semibold text-slate-900 dark:text-amber-50 flex items-center gap-2">
-            <HandHeart className="w-5 h-5 accent-text" />
+          <h2 className="font-display text-xl sm:text-[22px] font-semibold text-slate-900 dark:text-amber-50 flex items-center gap-2 leading-tight">
+            <HandHeart className="w-4 h-4 sm:w-5 sm:h-5 accent-text" />
             {activeTab === 'common' ? ui.prayers.commonTitle : ui.prayers.allTitle}
           </h2>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 flex flex-wrap items-center gap-2">
+          <p className="text-[11.5px] sm:text-xs text-slate-500 dark:text-slate-400 mt-0.5 flex flex-wrap items-center gap-2 leading-snug">
             <span>{ui.prayers.subtitle}</span>
             {batchTranslating && (
               <span className="accent-text font-medium">{ui.common.translating}</span>
@@ -240,15 +240,15 @@ export const PrayersCenter: React.FC<PrayersCenterProps> = ({
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex rounded-xl border border-slate-900/10 dark:border-white/15 p-1 bg-slate-900/[0.03] dark:bg-white/[0.03]">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <div className="inline-flex rounded-xl border border-slate-900/10 dark:border-white/15 p-0.5 bg-slate-900/[0.03] dark:bg-white/[0.03]">
             <button
               type="button"
               onClick={() => {
                 setActiveTab('common');
                 setSelectedCategory('ALL');
               }}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer whitespace-nowrap ${
+              className={`px-2.5 py-1 rounded-lg text-xs font-semibold cursor-pointer whitespace-nowrap ${
                 activeTab === 'common'
                   ? 'btn-theme-active'
                   : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-colors'
@@ -262,7 +262,7 @@ export const PrayersCenter: React.FC<PrayersCenterProps> = ({
                 setActiveTab('library');
                 setSelectedCategory('ALL');
               }}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer whitespace-nowrap ${
+              className={`px-2.5 py-1 rounded-lg text-xs font-semibold cursor-pointer whitespace-nowrap ${
                 activeTab === 'library'
                   ? 'btn-theme-active'
                   : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-colors'
@@ -276,7 +276,7 @@ export const PrayersCenter: React.FC<PrayersCenterProps> = ({
             <button
               type="button"
               onClick={onOpenAdminLibrary}
-              className="btn-theme-primary h-9 px-3 rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+              className="btn-theme-primary h-8 px-3 rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
             >
               <Plus className="w-3.5 h-3.5 accent-text" /> {ui.prayers.addPrayer}
             </button>

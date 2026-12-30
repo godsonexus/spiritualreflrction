@@ -274,7 +274,7 @@ service cloud.firestore {
 
     function isValidArticle(data, articleId) {
       return data.keys().hasAll(['id', 'title', 'category', 'authorName', 'summary', 'content', 'likesCount', 'commentsCount', 'sharesCount', 'published', 'createdBy', 'createdAt', 'updatedAt'])
-        && data.keys().hasOnly(['id', 'title', 'subtitle', 'category', 'authorName', 'summary', 'content', 'likesCount', 'commentsCount', 'sharesCount', 'published', 'scheduledDate', 'createdBy', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'title', 'subtitle', 'category', 'authorName', 'summary', 'content', 'likesCount', 'commentsCount', 'sharesCount', 'lastCommentId', 'published', 'scheduledDate', 'createdBy', 'createdAt', 'updatedAt'])
         && data.id == articleId
         && isValidId(data.id)
         && data.title is string && data.title.size() >= 1 && data.title.size() <= 180
@@ -286,6 +286,7 @@ service cloud.firestore {
         && data.likesCount is number && data.likesCount >= 0 && data.likesCount <= 10000000
         && data.commentsCount is number && data.commentsCount >= 0 && data.commentsCount <= 10000000
         && data.sharesCount is number && data.sharesCount >= 0 && data.sharesCount <= 10000000
+        && (!data.keys().hasAny(['lastCommentId']) || isValidId(data.lastCommentId))
         && data.published is bool
         && (!data.keys().hasAny(['scheduledDate']) || (data.scheduledDate is string && (data.scheduledDate == '' || isValidDateKey(data.scheduledDate))))
         && isValidId(data.createdBy)
@@ -344,7 +345,9 @@ service cloud.firestore {
         && data.imageUrl is string && data.imageUrl.size() >= 1 && data.imageUrl.size() <= 900000
         && (
           data.imageUrl.matches('^https?://.+')
+          || data.imageUrl.matches('^/api/media-files/[a-zA-Z0-9_\\-]+\\.(png|jpg|jpeg|webp|gif)$')
           || data.imageUrl.matches('^/assets/[a-zA-Z0-9._\\-/]+$')
+          || data.imageUrl.matches('^/src/assets/[a-zA-Z0-9._\\-/]+$')
           || data.imageUrl.matches('^data:image/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$')
         )
         && data.published is bool
@@ -370,7 +373,9 @@ service cloud.firestore {
           data.coverImageUrl is string && data.coverImageUrl.size() <= 900000 && (
             data.coverImageUrl == ''
             || data.coverImageUrl.matches('^https?://.+')
+            || data.coverImageUrl.matches('^/api/media-files/[a-zA-Z0-9_\\-]+\\.(png|jpg|jpeg|webp|gif)$')
             || data.coverImageUrl.matches('^/assets/[a-zA-Z0-9._\\-/]+$')
+            || data.coverImageUrl.matches('^/src/assets/[a-zA-Z0-9._\\-/]+$')
             || data.coverImageUrl.matches('^data:image/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$')
           )
         ))
@@ -403,7 +408,7 @@ service cloud.firestore {
         && data.keys().hasOnly([
           'id', 'kind', 'title', 'description', 'category', 'creatorName',
           'mediaUrl', 'thumbnailUrl', 'duration', 'likesCount', 'commentsCount',
-          'sharesCount', 'published', 'createdBy', 'createdAt', 'updatedAt'
+          'sharesCount', 'lastCommentId', 'published', 'createdBy', 'createdAt', 'updatedAt'
         ])
         && data.id == mediaId
         && isValidId(data.id)
@@ -418,6 +423,7 @@ service cloud.firestore {
         && data.likesCount is number && data.likesCount >= 0 && data.likesCount <= 10000000
         && data.commentsCount is number && data.commentsCount >= 0 && data.commentsCount <= 10000000
         && data.sharesCount is number && data.sharesCount >= 0 && data.sharesCount <= 10000000
+        && (!data.keys().hasAny(['lastCommentId']) || isValidId(data.lastCommentId))
         && data.published is bool
         && isValidId(data.createdBy)
         && data.createdAt is timestamp
@@ -681,11 +687,18 @@ service cloud.firestore {
             && exists(/databases/$(database)/documents/articles/$(articleId)/likes/$(request.auth.uid))
             && !existsAfter(/databases/$(database)/documents/articles/$(articleId)/likes/$(request.auth.uid)))
           || (isVerified() && existing().published == true
-            && incoming().diff(existing()).affectedKeys().hasOnly(['commentsCount', 'updatedAt'])
-            && (
-              incoming().commentsCount == existing().commentsCount + 1
-              || (existing().commentsCount > 0 && incoming().commentsCount == existing().commentsCount - 1)
-            ))
+            && incoming().diff(existing()).affectedKeys().hasOnly(['commentsCount', 'lastCommentId', 'updatedAt'])
+            && isValidId(incoming().lastCommentId)
+            && incoming().commentsCount == existing().commentsCount + 1
+            && !exists(/databases/$(database)/documents/articles/$(articleId)/comments/$(incoming().lastCommentId))
+            && existsAfter(/databases/$(database)/documents/articles/$(articleId)/comments/$(incoming().lastCommentId)))
+          || (isVerified() && existing().published == true
+            && incoming().diff(existing()).affectedKeys().hasOnly(['commentsCount', 'lastCommentId', 'updatedAt'])
+            && isValidId(incoming().lastCommentId)
+            && existing().commentsCount > 0
+            && incoming().commentsCount == existing().commentsCount - 1
+            && exists(/databases/$(database)/documents/articles/$(articleId)/comments/$(incoming().lastCommentId))
+            && !existsAfter(/databases/$(database)/documents/articles/$(articleId)/comments/$(incoming().lastCommentId)))
           || (isVerified() && existing().published == true
             && incoming().diff(existing()).affectedKeys().hasOnly(['sharesCount', 'updatedAt'])
             && incoming().sharesCount == existing().sharesCount + 1)
@@ -833,11 +846,18 @@ service cloud.firestore {
             && exists(/databases/$(database)/documents/mediaItems/$(mediaId)/likes/$(request.auth.uid))
             && !existsAfter(/databases/$(database)/documents/mediaItems/$(mediaId)/likes/$(request.auth.uid)))
           || (isVerified() && existing().published == true
-            && incoming().diff(existing()).affectedKeys().hasOnly(['commentsCount', 'updatedAt'])
-            && (
-              incoming().commentsCount == existing().commentsCount + 1
-              || (existing().commentsCount > 0 && incoming().commentsCount == existing().commentsCount - 1)
-            ))
+            && incoming().diff(existing()).affectedKeys().hasOnly(['commentsCount', 'lastCommentId', 'updatedAt'])
+            && isValidId(incoming().lastCommentId)
+            && incoming().commentsCount == existing().commentsCount + 1
+            && !exists(/databases/$(database)/documents/mediaItems/$(mediaId)/comments/$(incoming().lastCommentId))
+            && existsAfter(/databases/$(database)/documents/mediaItems/$(mediaId)/comments/$(incoming().lastCommentId)))
+          || (isVerified() && existing().published == true
+            && incoming().diff(existing()).affectedKeys().hasOnly(['commentsCount', 'lastCommentId', 'updatedAt'])
+            && isValidId(incoming().lastCommentId)
+            && existing().commentsCount > 0
+            && incoming().commentsCount == existing().commentsCount - 1
+            && exists(/databases/$(database)/documents/mediaItems/$(mediaId)/comments/$(incoming().lastCommentId))
+            && !existsAfter(/databases/$(database)/documents/mediaItems/$(mediaId)/comments/$(incoming().lastCommentId)))
           || (isVerified() && existing().published == true
             && incoming().diff(existing()).affectedKeys().hasOnly(['sharesCount', 'updatedAt'])
             && incoming().sharesCount == existing().sharesCount + 1)

@@ -87,13 +87,13 @@ export const ShareCenter: React.FC<ShareCenterProps> = ({
   };
 
   return (
-    <div className="space-y-5">
-      <div className="pb-3 border-b border-slate-900/10 dark:border-white/10">
-        <h2 className="font-display text-2xl font-semibold text-slate-900 dark:text-amber-50 flex items-center gap-2">
-          <Share2 className="w-5 h-5 accent-text" />
+    <div className="space-y-3">
+      <div className="pb-2 border-b border-slate-900/10 dark:border-white/10">
+        <h2 className="font-display text-xl sm:text-[22px] font-semibold text-slate-900 dark:text-amber-50 flex items-center gap-2 leading-tight">
+          <Share2 className="w-4 h-4 sm:w-5 sm:h-5 accent-text" />
           {ui.share.heading}
         </h2>
-        <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+        <p className="text-[11.5px] sm:text-xs text-slate-500 dark:text-slate-400 mt-0.5 leading-snug">
           {ui.share.subtitle}
         </p>
       </div>
@@ -216,7 +216,7 @@ export const DownloadCenter: React.FC<DownloadCenterProps> = ({
     const escapeHtml = (s: string) =>
       s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
     const html = `<!doctype html>
-<html lang="${language}">
+<html lang="${escapeHtml(String(language || 'en').replace(/[^a-zA-Z-]/g, '').slice(0, 10) || 'en')}">
 <head>
 <meta charset="utf-8" />
 <title>Spiritual Calendar · ${escapeHtml(selectedDateKey)}</title>
@@ -264,13 +264,13 @@ export const DownloadCenter: React.FC<DownloadCenterProps> = ({
   };
 
   return (
-    <div className="space-y-5">
-      <div className="pb-3 border-b border-slate-900/10 dark:border-white/10">
-        <h2 className="font-display text-2xl font-semibold text-slate-900 dark:text-amber-50 flex items-center gap-2">
-          <Download className="w-5 h-5 accent-text" />
+    <div className="space-y-3">
+      <div className="pb-2 border-b border-slate-900/10 dark:border-white/10">
+        <h2 className="font-display text-xl sm:text-[22px] font-semibold text-slate-900 dark:text-amber-50 flex items-center gap-2 leading-tight">
+          <Download className="w-4 h-4 sm:w-5 sm:h-5 accent-text" />
           {ui.download.heading}
         </h2>
-        <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+        <p className="text-[11.5px] sm:text-xs text-slate-500 dark:text-slate-400 mt-0.5 leading-snug">
           {ui.download.subtitle}
         </p>
       </div>

@@ -2,7 +2,6 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   BadgeCheck,
-  Clapperboard,
   Film,
   Headphones,
   Heart,
@@ -53,6 +52,7 @@ import {
   isSafeMediaHref,
 } from '../data/mediaData';
 import { compressArticleImage } from '../utils/articleMedia';
+import { DEFAULT_HEADER_BG_PHOTO_ALT } from './LogoEmblem';
 
 interface MediaCenterProps {
   isOpen: boolean;
@@ -278,7 +278,7 @@ export const MediaCenter: React.FC<MediaCenterProps> = ({
 
   // Load Firestore comments & like marker when selecting a Firestore media item
   useEffect(() => {
-    if (!isOpen || !activeItem || activeItem.source !== 'firestore') return;
+    if (!isOpen || !activeItem || (activeItem.source !== 'firestore' && activeItem.source !== 'both')) return;
     let mounted = true;
     const loadComments = async () => {
       try {
@@ -360,7 +360,7 @@ export const MediaCenter: React.FC<MediaCenterProps> = ({
 
   const activeComments = useMemo<MediaComment[]>(() => {
     if (!activeItem) return [];
-    if (activeItem.source === 'firestore') {
+    if (activeItem.source === 'firestore' || activeItem.source === 'both') {
       return firestoreComments[activeItem.id] || [];
     }
     const seed = INITIAL_SAMPLE_MEDIA_COMMENTS[activeItem.id] || [];
@@ -369,7 +369,7 @@ export const MediaCenter: React.FC<MediaCenterProps> = ({
   }, [activeItem, firestoreComments, sampleEngagement.comments]);
 
   const isLikedItem = (item: MediaItem): boolean => {
-    if (item.source === 'firestore') {
+    if (item.source === 'firestore' || item.source === 'both') {
       return Boolean(firestoreLikedIds[item.id]);
     }
     return Boolean(sampleEngagement.likes[item.id]);
@@ -386,7 +386,7 @@ export const MediaCenter: React.FC<MediaCenterProps> = ({
     if (likeBusyId === item.id) return;
     setLikeBusyId(item.id);
     try {
-      if (item.source === 'firestore') {
+      if (item.source === 'firestore' || item.source === 'both') {
         if (!firebaseUser?.emailVerified) {
           onToast('Please sign in with Google to like published media.');
           return;
@@ -465,7 +465,7 @@ export const MediaCenter: React.FC<MediaCenterProps> = ({
     }
     onToast(shared ? 'Link ready to share!' : 'Share details copied.');
 
-    if (item.source === 'firestore') {
+    if (item.source === 'firestore' || item.source === 'both') {
       if (!firebaseUser?.emailVerified) return;
       try {
         const mediaRef = doc(db, 'mediaItems', item.id);
@@ -501,7 +501,7 @@ export const MediaCenter: React.FC<MediaCenterProps> = ({
     if (!text || !author) return;
     setSubmittingComment(true);
     try {
-      if (activeItem.source === 'firestore') {
+      if (activeItem.source === 'firestore' || activeItem.source === 'both') {
         if (!firebaseUser?.emailVerified) {
           onToast('Please sign in with Google to comment.');
           return;
@@ -524,6 +524,7 @@ export const MediaCenter: React.FC<MediaCenterProps> = ({
         });
         batch.update(mediaRef, {
           commentsCount: currCount + 1,
+          lastCommentId: commentId,
           updatedAt: serverTimestamp(),
         });
         await batch.commit();
@@ -574,7 +575,7 @@ export const MediaCenter: React.FC<MediaCenterProps> = ({
 
   const handleDeleteComment = async (comment: MediaComment) => {
     try {
-      if (activeItem.source === 'firestore') {
+      if (activeItem.source === 'firestore' || activeItem.source === 'both') {
         const mediaRef = doc(db, 'mediaItems', activeItem.id);
         const commentRef = doc(db, 'mediaItems', activeItem.id, 'comments', comment.id);
         const snap = await getDoc(mediaRef);
@@ -583,6 +584,7 @@ export const MediaCenter: React.FC<MediaCenterProps> = ({
         if (snap.exists()) {
           batch.update(mediaRef, {
             commentsCount: Math.max(0, Number(snap.data().commentsCount || 0) - 1),
+            lastCommentId: comment.id,
             updatedAt: serverTimestamp(),
           });
         }
@@ -729,7 +731,8 @@ export const MediaCenter: React.FC<MediaCenterProps> = ({
   const activeIsDirectAudio = isDirectAudioUrl(activeItem.mediaUrl);
   const activeThumb = getMediaThumbnailUrl(activeItem);
   const activeLiked = isLikedItem(activeItem);
-  const requiresAuthForActive = activeItem.source === 'firestore' && !firebaseUser?.emailVerified;
+  const requiresAuthForActive =
+    (activeItem.source === 'firestore' || activeItem.source === 'both') && !firebaseUser?.emailVerified;
 
   const previewYouTubeId = extractYouTubeId(newUrl);
   const previewThumb =
@@ -750,10 +753,15 @@ export const MediaCenter: React.FC<MediaCenterProps> = ({
       </div>
 
       {/* Compact Top Glass Toolbar */}
-      <div className="media-glass-bar relative z-10 px-2.5 sm:px-4 py-2 flex flex-wrap items-center justify-between gap-2">
+      <div className="media-glass-bar relative z-10 px-2.5 sm:px-3 py-1.5 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
-          <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-sky-300/35 via-cyan-200/20 to-amber-200/30 border border-white/40 flex items-center justify-center shadow shrink-0">
-            <Clapperboard className="w-3.5 h-3.5 text-white" />
+          <div className="w-8 h-8 rounded-full overflow-hidden border border-white/45 bg-black shadow shrink-0">
+            <img
+              src={DEFAULT_HEADER_BG_PHOTO_ALT}
+              alt="Bro. René Stockman"
+              referrerPolicy="no-referrer"
+              className="w-full h-full object-cover object-[60%_46%] scale-[1.18] select-none"
+            />
           </div>
           <div className="leading-tight min-w-0">
             <div className="text-xs font-bold tracking-wide text-white flex items-center gap-1 whitespace-nowrap">
@@ -821,9 +829,9 @@ export const MediaCenter: React.FC<MediaCenterProps> = ({
       {/* Main Content */}
       <div
         ref={scrollContainerRef}
-        className="relative z-10 p-2.5 sm:p-4 space-y-4 sm:space-y-5"
+        className="relative z-10 p-2 sm:p-3 space-y-3"
       >
-        <div className="space-y-4 sm:space-y-5">
+        <div className="space-y-3">
           {/* HERO MEDIA PLAYER + COMPACT YOUTUBE-STYLE INTERACTION PANEL */}
           <section ref={playerAnchorRef} className="space-y-2.5 scroll-mt-3">
             <div className="media-shine-frame rounded-2xl p-[1px]">

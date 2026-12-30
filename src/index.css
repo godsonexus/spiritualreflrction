@@ -81,6 +81,10 @@
   font-family: var(--font-display);
 }
 
+.font-arial {
+  font-family: Arial, Helvetica, sans-serif;
+}
+
 .font-scripture {
   font-family: var(--font-scripture);
 }
@@ -190,6 +194,78 @@
     0 24px 56px -20px rgba(0, 0, 0, 0.76),
     0 10px 24px -12px rgba(0, 0, 0, 0.45),
     inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+
+.dock-panel,
+.dark .dock-panel {
+  position: relative;
+  isolation: isolate;
+  background-color: rgba(42, 55, 35, 0.34);
+  background-image:
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.16) 0%,
+      rgba(42, 55, 35, 0.12) 45%,
+      rgba(18, 25, 14, 0.24) 100%
+    ),
+    radial-gradient(
+      120% 90% at 50% 0%,
+      rgba(255, 255, 255, 0.16) 0%,
+      rgba(255, 255, 255, 0) 64%
+    );
+  border-width: 1px;
+  border-style: solid;
+  border-top-color: rgba(255, 255, 255, 0.36);
+  border-right-color: rgba(255, 255, 255, 0.16);
+  border-left-color: rgba(255, 255, 255, 0.2);
+  border-bottom-color: rgba(14, 20, 10, 0.55);
+  box-shadow:
+    0 20px 42px -12px rgba(0, 0, 0, 0.65),
+    0 8px 18px -6px rgba(0, 0, 0, 0.42),
+    -4px -4px 12px rgba(255, 255, 255, 0.06),
+    6px 8px 18px rgba(0, 0, 0, 0.48),
+    inset 0 1.5px 2px rgba(255, 255, 255, 0.32),
+    inset 2px 3px 8px rgba(255, 255, 255, 0.1),
+    inset 0 -3px 7px rgba(0, 0, 0, 0.38);
+  backdrop-filter: blur(16px) saturate(145%);
+  -webkit-backdrop-filter: blur(16px) saturate(145%);
+}
+
+.dock-panel::before {
+  content: '';
+  position: absolute;
+  inset: 1px 2px auto 2px;
+  height: 44%;
+  border-radius: 14px 14px 40% 40% / 14px 14px 10px 10px;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.22) 0%,
+    rgba(255, 255, 255, 0.05) 60%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  pointer-events: none;
+  z-index: 0;
+}
+
+.dock-panel::after {
+  content: '';
+  position: absolute;
+  inset: auto 10px 1px 10px;
+  height: 1px;
+  border-radius: 9999px;
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 255, 255, 0.28) 50%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  pointer-events: none;
+  z-index: 0;
+}
+
+.dock-panel > * {
+  position: relative;
+  z-index: 1;
 }
 
 .glass-window {
@@ -1581,6 +1657,95 @@
   }
   .triest-menu-popover,
   .triest-quote-swap {
+    animation: none !important;
+  }
+}
+
+@property --triest-flag-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+@keyframes triest-flag-orbit {
+  to {
+    --triest-flag-angle: 360deg;
+  }
+}
+
+.triest-lang-btn-365 {
+  border-color: transparent !important;
+  --flag-c1: #ae1c28;
+  --flag-c2: #ffffff;
+  --flag-c3: #21468b;
+}
+
+.triest-lang-btn-365[data-flag="nl"] {
+  --flag-c1: #ae1c28;
+  --flag-c2: #ffffff;
+  --flag-c3: #21468b;
+}
+
+.triest-lang-btn-365[data-flag="en"] {
+  --flag-c1: #c8102e;
+  --flag-c2: #ffffff;
+  --flag-c3: #012169;
+}
+
+.triest-lang-btn-365[data-flag="fr"] {
+  --flag-c1: #002395;
+  --flag-c2: #ffffff;
+  --flag-c3: #ed2939;
+}
+
+.triest-lang-btn-365[data-flag="it"] {
+  --flag-c1: #009246;
+  --flag-c2: #ffffff;
+  --flag-c3: #ce2b37;
+}
+
+.triest-lang-btn-365[data-flag="sw"] {
+  --flag-c1: #1eb53a;
+  --flag-c2: #fcd116;
+  --flag-c3: #00a3dd;
+}
+
+.triest-lang-btn-365::before,
+.dark .triest-lang-btn-365::before,
+.triest-lang-btn-365[aria-expanded="false"]::before,
+.triest-lang-btn-365[aria-expanded="true"]::before,
+.triest-lang-btn-365:hover::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  padding: 1.25px;
+  border-radius: inherit;
+  border: none;
+  box-shadow: none;
+  background: conic-gradient(
+    from var(--triest-flag-angle),
+    var(--flag-c1) 0deg,
+    var(--flag-c2) 95deg,
+    var(--flag-c3) 185deg,
+    var(--flag-c2) 275deg,
+    var(--flag-c1) 360deg
+  );
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  opacity: 0.92;
+  pointer-events: none;
+  z-index: 2;
+  animation: triest-flag-orbit 10s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .triest-lang-btn-365::before {
     animation: none !important;
   }
 }
