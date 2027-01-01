@@ -14,6 +14,29 @@ interface FloatingWindowProps {
   children: React.ReactNode;
 }
 
+type ResizeDir = 'n' | 's' | 'e' | 'w' | 'ne' | 'nw' | 'se' | 'sw';
+
+const RESIZE_CURSORS: Record<ResizeDir, string> = {
+  n: 'ns-resize',
+  s: 'ns-resize',
+  e: 'ew-resize',
+  w: 'ew-resize',
+  ne: 'nesw-resize',
+  sw: 'nesw-resize',
+  nw: 'nwse-resize',
+  se: 'nwse-resize',
+};
+
+const RESIZE_HANDLES: { dir: ResizeDir; className: string; label: string }[] = [
+  { dir: 'n', className: 'top-0 inset-x-3.5 h-1.5 cursor-ns-resize z-30', label: 'Resize window from top edge' },
+  { dir: 's', className: 'bottom-0 inset-x-3.5 h-2 cursor-ns-resize z-30', label: 'Resize window from bottom edge' },
+  { dir: 'w', className: 'left-0 inset-y-3.5 w-2 cursor-ew-resize z-30', label: 'Resize window from left edge' },
+  { dir: 'e', className: 'right-0 inset-y-3.5 w-2 cursor-ew-resize z-30', label: 'Resize window from right edge' },
+  { dir: 'nw', className: 'top-0 left-0 w-3.5 h-3.5 cursor-nwse-resize z-40', label: 'Resize window from top-left corner' },
+  { dir: 'ne', className: 'top-0 right-0 w-3.5 h-3.5 cursor-nesw-resize z-40', label: 'Resize window from top-right corner' },
+  { dir: 'sw', className: 'bottom-0 left-0 w-4 h-4 cursor-nesw-resize z-40', label: 'Resize window from bottom-left corner' },
+];
+
 export const FloatingWindow: React.FC<FloatingWindowProps> = ({
   win,
   isActive = false,
@@ -29,8 +52,10 @@ export const FloatingWindow: React.FC<FloatingWindowProps> = ({
     typeof window !== 'undefined' ? window.innerWidth < 768 : false,
   );
 
+  const sectionRef = useRef<HTMLElement | null>(null);
   const dragStateRef = useRef<{
     mode: 'drag' | 'resize';
+    dir?: ResizeDir;
     startX: number;
     startY: number;
     origX: number;
@@ -38,6 +63,26 @@ export const FloatingWindow: React.FC<FloatingWindowProps> = ({
     origW: number;
     origH: number;
   } | null>(null);
+  const bodyRestoreRef = useRef<{ cursor: string; userSelect: string } | null>(null);
+
+  const restoreBodyInteraction = () => {
+    if (bodyRestoreRef.current) {
+      document.body.style.cursor = bodyRestoreRef.current.cursor;
+      document.body.style.userSelect = bodyRestoreRef.current.userSelect;
+      bodyRestoreRef.current = null;
+    }
+  };
+
+  const lockBodyInteraction = (cursor: string) => {
+    if (!bodyRestoreRef.current) {
+      bodyRestoreRef.current = {
+        cursor: document.body.style.cursor,
+        userSelect: document.body.style.userSelect,
+      };
+    }
+    document.body.style.cursor = cursor;
+    document.body.style.userSelect = 'none';
+  };
 
   useEffect(() => {
     const handleResize = () => setIsMobile(window.innerWidth < 768);
@@ -52,35 +97,88 @@ export const FloatingWindow: React.FC<FloatingWindowProps> = ({
 
       const dx = e.clientX - state.startX;
       const dy = e.clientY - state.startY;
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
 
       if (state.mode === 'drag') {
-        const maxX = Math.max(12, window.innerWidth - Math.min(state.origW, window.innerWidth - 16));
-        const maxY = Math.max(12, window.innerHeight - 110);
+        const maxX = Math.max(12, vw - Math.min(state.origW, vw - 16));
+        const maxY = Math.max(12, vh - 110);
         const nextX = Math.min(maxX, Math.max(8, state.origX + dx));
         const nextY = Math.min(maxY, Math.max(8, state.origY + dy));
         onUpdateGeometry({ x: nextX, y: nextY });
-      } else {
-        const minW = isMobile ? 290 : 380;
-        const minH = 260;
-        const maxW = window.innerWidth - state.origX - 12;
-        const maxH = window.innerHeight - state.origY - 84;
-        const nextW = Math.min(maxW, Math.max(minW, state.origW + dx));
-        const nextH = Math.min(maxH, Math.max(minH, state.origH + dy));
-        onUpdateGeometry({ width: nextW, height: nextH });
+        return;
       }
+
+      const dir = state.dir || 'se';
+      const minW = isMobile ? 290 : 380;
+      const minH = 260;
+      const padLeft = isMobile ? 6 : 8;
+      const padTop = isMobile ? 6 : 8;
+      const padRight = isMobile ? 6 : 12;
+      const padBottom = isMobile ? 76 : 84;
+
+      const patch: Partial<Pick<FloatingWindowState, 'x' | 'y' | 'width' | 'height'>> = {};
+
+      if (dir.includes('e')) {
+        const maxW = Math.max(minW, vw - padRight - state.origX);
+        patch.width = Math.min(maxW, Math.max(minW, state.origW + dx));
+      } else if (dir.includes('w')) {
+        const origRight = state.origX + state.origW;
+        const maxLeft = Math.max(padLeft, origRight - minW);
+        const nextX = Math.min(maxLeft, Math.max(padLeft, state.origX + dx));
+        patch.x = nextX;
+        patch.width = origRight - nextX;
+      }
+
+      if (dir.includes('s')) {
+        const maxH = Math.max(minH, vh - padBottom - state.origY);
+        patch.height = Math.min(maxH, Math.max(minH, state.origH + dy));
+      } else if (dir.includes('n')) {
+        const origBottom = state.origY + state.origH;
+        const maxTop = Math.max(padTop, origBottom - minH);
+        const nextY = Math.min(maxTop, Math.max(padTop, state.origY + dy));
+        patch.y = nextY;
+        patch.height = origBottom - nextY;
+      }
+
+      onUpdateGeometry(patch);
     };
 
-    const onPointerUp = () => {
+    const endInteraction = () => {
+      if (!dragStateRef.current) return;
       dragStateRef.current = null;
+      restoreBodyInteraction();
     };
 
     window.addEventListener('pointermove', onPointerMove);
-    window.addEventListener('pointerup', onPointerUp);
+    window.addEventListener('pointerup', endInteraction);
+    window.addEventListener('pointercancel', endInteraction);
     return () => {
       window.removeEventListener('pointermove', onPointerMove);
-      window.removeEventListener('pointerup', onPointerUp);
+      window.removeEventListener('pointerup', endInteraction);
+      window.removeEventListener('pointercancel', endInteraction);
+      restoreBodyInteraction();
     };
   }, [isMobile, onUpdateGeometry]);
+
+  const startResize = (dir: ResizeDir) => (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.button !== 0 && e.pointerType === 'mouse') return;
+    e.stopPropagation();
+    e.preventDefault();
+    onFocus();
+    const rect = sectionRef.current?.getBoundingClientRect();
+    dragStateRef.current = {
+      mode: 'resize',
+      dir,
+      startX: e.clientX,
+      startY: e.clientY,
+      origX: rect ? rect.left : win.x,
+      origY: rect ? rect.top : win.y,
+      origW: rect ? rect.width : win.width,
+      origH: rect ? rect.height : win.height,
+    };
+    lockBodyInteraction(RESIZE_CURSORS[dir]);
+  };
 
   if (!win.isOpen || win.isMinimized) return null;
 
@@ -110,6 +208,7 @@ export const FloatingWindow: React.FC<FloatingWindowProps> = ({
 
   return (
     <section
+      ref={sectionRef}
       role="dialog"
       aria-label={win.title}
       onPointerDown={onFocus}
@@ -141,6 +240,7 @@ export const FloatingWindow: React.FC<FloatingWindowProps> = ({
             origW: win.width,
             origH: win.height,
           };
+          lockBodyInteraction('grabbing');
         }}
         className="flex items-center justify-between gap-2.5 px-3.5 py-1.5 border-b border-slate-900/10 dark:border-white/10 bg-slate-100/60 dark:bg-white/[0.03] select-none cursor-grab active:cursor-grabbing touch-none shrink-0"
       >
@@ -193,30 +293,31 @@ export const FloatingWindow: React.FC<FloatingWindowProps> = ({
         </footer>
       </div>
 
-      {/* Resize Handle */}
+      {/* All-Sides & Corner Resize Handles */}
       {!win.isMaximized && (
-        <div
-          onPointerDown={(e) => {
-            e.stopPropagation();
-            onFocus();
-            dragStateRef.current = {
-              mode: 'resize',
-              startX: e.clientX,
-              startY: e.clientY,
-              origX: win.x,
-              origY: win.y,
-              origW: win.width,
-              origH: win.height,
-            };
-          }}
-          title="Drag to resize window"
-          aria-label="Resize window"
-          className="absolute bottom-0 right-0 w-6 h-6 cursor-nwse-resize touch-none flex items-end justify-end p-1.5 text-slate-400 dark:text-amber-200/50 hover:text-amber-300"
-        >
-          <svg viewBox="0 0 12 12" className="w-3 h-3">
-            <path d="M11 3 L3 11 M11 7 L7 11" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-          </svg>
-        </div>
+        <>
+          {RESIZE_HANDLES.map(({ dir, className, label }) => (
+            <div
+              key={dir}
+              data-resize-handle={dir}
+              onPointerDown={startResize(dir)}
+              aria-label={label}
+              title="Drag to resize window"
+              className={`absolute ${className} touch-none`}
+            />
+          ))}
+          <div
+            data-resize-handle="se"
+            onPointerDown={startResize('se')}
+            title="Drag to resize window"
+            aria-label="Resize window from bottom-right corner"
+            className="absolute bottom-0 right-0 w-6 h-6 cursor-nwse-resize z-40 touch-none flex items-end justify-end p-1.5 text-slate-400 dark:text-amber-200/50 hover:text-amber-300"
+          >
+            <svg viewBox="0 0 12 12" className="w-3 h-3">
+              <path d="M11 3 L3 11 M11 7 L7 11" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+            </svg>
+          </div>
+        </>
       )}
     </section>
   );

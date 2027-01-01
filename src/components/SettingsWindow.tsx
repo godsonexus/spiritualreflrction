@@ -386,7 +386,7 @@ export const SettingsWindow: React.FC<SettingsWindowProps> = ({
                         customBackgroundUrl: '',
                         backgroundTheme:
                           preferences.backgroundTheme === 'custom'
-                            ? 'sanctuary'
+                            ? 'mary'
                             : preferences.backgroundTheme,
                       })
                     }

@@ -313,11 +313,13 @@ export function resolveBackgroundImageUrl(
   themeId: BackgroundThemeId,
   customUrl?: string,
 ): string {
+  const defaultBackdrop =
+    (BACKGROUND_THEMES.find((t) => t.id === 'mary') || BACKGROUND_THEMES[0]).imageUrl;
   if (themeId === 'custom') {
-    return customUrl || BACKGROUND_THEMES[2].imageUrl;
+    return customUrl || defaultBackdrop;
   }
   const found = BACKGROUND_THEMES.find((t) => t.id === themeId);
-  return found ? found.imageUrl : BACKGROUND_THEMES[2].imageUrl;
+  return found ? found.imageUrl : defaultBackdrop;
 }
 
 export function compressImageFileToDataUrl(

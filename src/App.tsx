@@ -187,7 +187,7 @@ const DEFAULT_PREFERENCES: UserPreferences = {
   customThemeHex: '#122b57',
   accentColor: 'champagne',
   customAccentHex: '#e5c17a',
-  backgroundTheme: 'sanctuary',
+  backgroundTheme: 'mary',
   customBackgroundUrl: '',
   backgroundOpacity: 0.75,
   dateStyle: 'horology',
@@ -339,13 +339,17 @@ function CalenderAppInner() {
       const migratedMidnight = localStorage.getItem('calender_midnight_default_v1') === '1';
       const migratedOpacity75 = localStorage.getItem('calender_bg_opacity_75_v1') === '1';
       const migratedWatchDate = localStorage.getItem('calender_date_style_watch_v1') === '1';
-      if (!migratedMidnight || !migratedOpacity75 || !migratedWatchDate) {
+      const migratedMaryBg = localStorage.getItem('calender_bg_mary_default_v1') === '1';
+      if (!migratedMidnight || !migratedOpacity75 || !migratedWatchDate || !migratedMaryBg) {
         if (!migratedMidnight) {
           appliedMidnightDefaultRef.current = true;
         }
         if (!migratedWatchDate) {
           appliedWatchDateDefaultRef.current = true;
         }
+        const shouldSwitchToMaryBg =
+          !migratedMaryBg &&
+          (!parsed || !parsed.backgroundTheme || parsed.backgroundTheme === 'sanctuary');
         const migrated: UserPreferences = {
           ...DEFAULT_PREFERENCES,
           ...(parsed || {}),
@@ -359,11 +363,13 @@ function CalenderAppInner() {
             : {}),
           ...(!migratedOpacity75 ? { backgroundOpacity: 0.75 } : {}),
           ...(!migratedWatchDate ? { dateStyle: 'horology' as const } : {}),
+          ...(shouldSwitchToMaryBg ? { backgroundTheme: 'mary' as const } : {}),
         };
         localStorage.setItem('calender_preferences', JSON.stringify(migrated));
         localStorage.setItem('calender_midnight_default_v1', '1');
         localStorage.setItem('calender_bg_opacity_75_v1', '1');
         localStorage.setItem('calender_date_style_watch_v1', '1');
+        localStorage.setItem('calender_bg_mary_default_v1', '1');
         return migrated;
       }
       return parsed ? { ...DEFAULT_PREFERENCES, ...parsed } : DEFAULT_PREFERENCES;
